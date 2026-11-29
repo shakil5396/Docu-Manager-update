@@ -18,25 +18,31 @@
 
 :root {
 
-    --primary: #315efb;
-    --primary-dark: #2448d8;
+    --primary: #168bff;
+    --primary-dark: #0870dc;
 
-    --background: #f6f8fc;
-    --white: #ffffff;
+    --background: #080d19;
+    --white: #101c30;
 
-    --text: #172033;
-    --muted: #7a8496;
+    --text: #f5f7fc;
+    --muted: #aab4c5;
 
-    --border: #e7eaf0;
+    --border: #263a56;
 
-    --success: #219653;
-    --danger: #e5484d;
-    --warning: #d98218;
+    --success: #55d5a3;
+    --danger: #ff747d;
+    --warning: #ffc928;
+    --vault-bg: #080d19;
+    --vault-panel: #101c30;
+    --vault-line: rgba(112,153,205,.2);
+    --vault-text: #f5f7fc;
+    --vault-muted: #aab4c5;
+    --vault-blue: #168bff;
+    --vault-yellow: #ffc928;
 
     --sidebar-width: 250px;
 
-    --shadow:
-        0 8px 30px rgba(23, 32, 51, 0.06);
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
 
 }
 
@@ -4005,7 +4011,6 @@ img {
 }
 
 /* Folio Vault: midnight workspace */
-:root{--vault-bg:#091321;--vault-panel:#101d2d;--vault-line:rgba(177,199,224,.11);--vault-text:#edf3fb;--vault-muted:#8b9bad}
 body.vault-app{margin:0;min-height:100vh;color:var(--vault-text);background:radial-gradient(ellipse at 78% -12%,#3a68ad30,transparent 34rem),radial-gradient(ellipse at 22% 100%,#184b6222,transparent 42rem),var(--vault-bg);font:14px/1.5 "DM Sans",Inter,system-ui,sans-serif}
 .vault-app *{box-sizing:border-box}.app-shell{min-height:100vh}.vault-sidebar{width:258px;position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;padding:26px 18px 16px;background:#0a1523e8;border-right:1px solid var(--vault-line);backdrop-filter:blur(22px)}
 .vault-brand{display:flex;align-items:center;gap:12px;padding:0 10px 27px;color:var(--vault-text);text-decoration:none}.vault-brand img{width:38px;height:38px;object-fit:cover;border-radius:12px;box-shadow:0 7px 22px #0005}.vault-brand span{display:flex;flex-direction:column;line-height:1.15}.vault-brand b{font:800 19px Manrope,sans-serif;letter-spacing:-.6px}.vault-brand small{margin-top:5px;color:#74869c;font-size:9px;font-weight:700;letter-spacing:1.55px}
@@ -4032,3 +4037,9 @@ body.vault-app{margin:0;min-height:100vh;color:var(--vault-text);background:radi
 .admin-shell{min-height:100vh}.admin-header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,72px);border-bottom:1px solid var(--vault-line);background:#0b1725a8}.admin-header .vault-brand{padding:0}.admin-head-right{display:flex;align-items:center;gap:9px}.admin-content{width:min(1400px,100%);margin:auto;padding:38px clamp(18px,5vw,72px)}.admin-content h1{margin:7px 0 4px;font:700 clamp(24px,3vw,34px) Manrope,sans-serif}.admin-content>.auth-intro{margin-bottom:25px}.admin-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}.admin-stats article{display:flex;flex-direction:column;gap:13px;padding:17px;border:1px solid var(--vault-line);border-radius:10px;background:linear-gradient(140deg,#132235,#101c2b)}.admin-stats small{color:#899bad;font-size:10px}.admin-stats b{font:700 23px Manrope,sans-serif}.admin-tabs{display:flex;gap:5px;margin-top:31px;border-bottom:1px solid var(--vault-line)}.admin-tabs button{padding:12px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:#8294a8;font:500 11px "DM Sans",sans-serif;cursor:pointer}.admin-tabs button.active{border-color:#83b1ff;color:#dbeaff}.admin-toolbar{display:flex;align-items:center;gap:10px;margin:20px 0 12px}.admin-toolbar h2{margin:0 auto 0 0;font:600 15px Manrope,sans-serif}.admin-toolbar .search-field{flex:0 1 300px}.admin-table-wrap{overflow:hidden;border:1px solid var(--vault-line);border-radius:10px;background:#0f1b29}.admin-row{min-height:61px;display:grid;grid-template-columns:minmax(180px,2fr) .6fr .8fr .9fr .9fr auto;align-items:center;gap:12px;padding:9px 15px;border-bottom:1px solid #ffffff0d;color:#a9b8c8;font-size:10px}.admin-row:last-child{border-bottom:0}.user-row>div{display:grid;min-width:0}.user-row>div b{overflow:hidden;color:#d7e2ee;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.user-row>div small{margin-top:3px;color:#7e91a6}.admin-state{width:max-content;padding:4px 7px;border-radius:5px;background:#243144;color:#a5b5c7;font-size:9px}.state-active{background:#17362d;color:#83d5b3}.state-suspended{background:#41272c;color:#ee9999}.admin-role{text-transform:capitalize}.report-card{padding:15px;border-bottom:1px solid var(--vault-line)}.report-card:last-child{border:0}.report-top{display:flex;align-items:center;justify-content:space-between;color:#dbe5ef;font-size:12px}.report-card p{margin:9px 0;color:#a6b6c6;font-size:11px}.report-card>small{color:#73869b;font-size:9px}.report-actions{display:flex;gap:8px;margin-top:12px}.report-actions .button{height:30px;font-size:10px}.audit-row{grid-template-columns:1.4fr .7fr 1fr 1fr}
 @media(max-width:900px){.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-row{grid-template-columns:minmax(140px,1.5fr) .6fr .7fr .8fr auto}.user-row>span:nth-of-type(3){display:none}}
 @media(max-width:620px){.admin-header{height:auto;min-height:64px;gap:10px;padding:12px 16px}.admin-head-right .secure-indicator{display:none}.admin-head-right .button{height:32px;padding-inline:9px;font-size:9px}.admin-content{padding:25px 13px}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.admin-stats article{padding:12px;gap:9px}.admin-stats b{font-size:19px}.admin-tabs{overflow:auto}.admin-tabs button{padding-inline:9px;white-space:nowrap}.admin-toolbar{flex-wrap:wrap}.admin-toolbar h2{width:100%}.admin-toolbar .search-field{flex:1}.admin-row{grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:11px}.user-row>div{grid-column:1}.user-row .admin-role,.user-row .admin-state,.user-row>span:nth-of-type(3){grid-column:1}.user-row .button{grid-column:2;grid-row:1/5}.audit-row{grid-template-columns:1fr 1fr}.admin-head-right .button[href]{display:none}}
+
+.vault-app :where(input,select,textarea){color-scheme:dark}
+.vault-app .button-primary{border-color:#168bff;background:#168bff;color:#fff;box-shadow:0 8px 22px #168bff30}
+.vault-app .button-primary:hover{border-color:#42a1ff;background:#0878ed;color:#fff}
+.vault-app .button-secondary{border-color:#304966;background:#14243a;color:#e4ebf5}
+.vault-app .button-secondary:hover{border-color:#47709d;background:#1a2d47;color:#fff}
