@@ -19,7 +19,7 @@
     $('forgotLink').hidden = value; $('authDivider').hidden = value; $('googleLogin').hidden = value;
   };
   function showVerification(email) {
-    verificationEmail = email; $('verificationEmail').textContent = email; $('verificationPanel').hidden = false; form.hidden = true;
+    verificationEmail = email; $('verificationEmail').textContent = email; form.elements.password.value = ''; form.elements.confirmPassword.value = ''; $('verificationPanel').hidden = false; form.hidden = true;
     $('authTitle').textContent = 'Verify your email'; $('authIntro').textContent = 'One quick check before you enter your private vault.';
     $('forgotLink').hidden = true; $('authDivider').hidden = true; $('googleLogin').hidden = true; $('switchPrompt').textContent = ''; $('switchMode').hidden = true;
     $('verificationCode').value = ''; clearError(); startResendTimer(60); $('verificationCode').focus();
@@ -50,6 +50,7 @@
     try {
       const result = await request(registering ? 'register' : 'login', payload);
       if (result.requiresVerification) { showVerification(result.email || email); showError(result.message); errorBox.classList.add('is-success'); return; }
+      form.elements.password.value = '';
       location.replace('dashboard.html');
     } catch (error) {
       if (error.code === 'EMAIL_NOT_VERIFIED') { showVerification(email); showError('This account needs email verification. Resend a code if the earlier one expired.'); return; }

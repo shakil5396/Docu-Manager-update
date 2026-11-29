@@ -19,7 +19,7 @@ npm install
 npm start
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Set `SMTP_URL`, `SMTP_FROM`, and `APP_BASE_URL` only if you want password reset emails.
+Open [http://localhost:5000](http://localhost:5000). Set `SMTP_URL`, `SMTP_FROM`, and `APP_BASE_URL` to enable verification and password reset emails.
 
 ## Deploy to Render with GitHub and Atlas Free
 
@@ -37,12 +37,19 @@ Set these Render environment variables under **Environment**:
 | `ATLAS_FILE_STORAGE_LIMIT_MB` | `250` (default) |
 | `MAX_FILE_SIZE_MB` | `20` (default) |
 | `APP_BASE_URL` | Your HTTPS Render service URL |
+| `SMTP_URL` | Nodemailer SMTP connection URL for verification and password reset email |
+| `SMTP_FROM` | Verified sender address, for example `Document Manager <no-reply@your-domain>` |
+| `GOOGLE_CLIENT_ID` | Google OAuth web client ID (optional if Google sign-in is not enabled) |
+| `GOOGLE_CLIENT_SECRET` | Matching Google OAuth client secret |
+| `GOOGLE_REDIRECT_URI` | Exact HTTPS callback URL: `<APP_BASE_URL>/api/auth/google/callback` |
 
 Do not set AWS or S3 variables. Files are written to a GridFS bucket in Atlas and therefore do not depend on Render's temporary filesystem. GridFS data consumes the same Atlas storage quota as the rest of the database. Atlas M0 currently has a 512 MB total storage limit; this app caps file content at 250 MB by default to leave room for database records and indexes. A free tier is suitable for a small demo, not large production archives. If the existing Atlas project already uses substantial storage, lower `ATLAS_FILE_STORAGE_LIMIT_MB` accordingly.
 
 Create an Atlas database user with only the needed read/write access to the app database, then allow the Render service's outbound IP ranges in Atlas **Network Access**. Do not leave `0.0.0.0/0` enabled longer than necessary. Keep `MONGODB_URI` and `JWT_SECRET` in Render's secret environment settings, never in GitHub. If the Atlas password was shared in chat, rotate it in Atlas and update the Render value before redeploying.
 
 After setting the variables, save and redeploy the latest GitHub commit. Check `https://<your-service>/api/health` for a successful response with `database: "connected"`; then register a test account and verify file upload, preview, and download.
+
+For Google sign-in, add the exact `GOOGLE_REDIRECT_URI` above to the authorized redirect URIs in Google Cloud Console. Configure the SMTP sender with a provider that permits sending as `SMTP_FROM`. Keep all provider credentials in the host's secret environment settings, never in Git.
 
 Render's free service may spin down after inactivity, which can make its first request slow. The app does not depend on a Render persistent disk for uploaded files. The GridFS quota reservation is stored in Atlas and enforced across service instances.
 

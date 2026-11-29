@@ -176,6 +176,8 @@ exports.forgotPassword = async (req, res, next) => { try {
 
 exports.resetPassword = async (req, res, next) => { try {
   const token = String(req.body.token || ''); const password = String(req.body.password || ''); if (!/^[a-f0-9]{64}$/i.test(token) || password.length < 8 || password.length > 200) return res.status(400).json({ success: false, message: 'The reset link or new password is invalid.' });
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex'); const record = await ResetToken.findOne({ tokenHash, expiresAt: { $gt: new Date() } }); if (!record) return res.status(400).json({ success: false, message: 'This reset link has expired or was already used.' });
-  await User.updateOne({ _id: record.userId }, { $set: { passwordHash: await bcrypt.hash(password, 12), passwordEnabled: true }, $inc: { sessionVersion: 1 } }); await ResetToken.deleteMany({ userId: record.userId }); await recordAudit({ ip: req.ip, user: { _id: record.userId } }, 'auth.password_reset', 'user', record.userId, record.userId); res.json({ success: true, message: 'Password updated. Sign in with your new password.' });
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex'); const record = await ResetToken.findOneAndDelete({ tokenHash, expiresAt: { $gt: new Date() } }); if (!record) return res.status(400).json({ success: false, message: 'This reset link has expired or was already used.' });
+  const updated = await User.updateOne({ _id: record.userId, status: 'active' }, { $set: { passwordHash: await bcrypt.hash(password, 12), passwordEnabled: true }, $inc: { sessionVersion: 1 } });
+  if (!updated.matchedCount) return res.status(400).json({ success: false, message: 'This reset link has expired or was already used.' });
+  await ResetToken.deleteMany({ userId: record.userId }); await recordAudit({ ip: req.ip, user: { _id: record.userId } }, 'auth.password_reset', 'user', record.userId, record.userId); res.json({ success: true, message: 'Password updated. Sign in with your new password.' });
 } catch (err) { next(err); } };
