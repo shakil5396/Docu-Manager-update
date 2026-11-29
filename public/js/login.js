@@ -8,14 +8,14 @@
   const clearError = () => { errorBox.textContent = ''; errorBox.hidden = true; errorBox.classList.remove('is-success'); };
   const setMode = value => {
     registering = value; clearError(); $('verificationPanel').hidden = true; form.hidden = false;
-    $('authTitle').textContent = value ? 'Create your account' : 'Welcome back';
-    $('authIntro').textContent = value ? 'A private place for the files you value.' : 'Sign in to your account to continue.';
+    $('authTitle').textContent = value ? 'Create your account' : 'Sign In';
+    $('authIntro').textContent = value ? 'A private place for the files you value.' : 'Access your Document Manager account';
     $('nameWrap').hidden = !value; $('confirmPasswordWrap').hidden = !value;
     form.elements.name.required = value; form.elements.confirmPassword.required = value;
     form.elements.password.autocomplete = value ? 'new-password' : 'current-password';
     document.querySelectorAll('[data-password-toggle]').forEach(button => { const input = button.parentElement.querySelector('input'); input.type = 'password'; button.textContent = 'Show'; button.setAttribute('aria-label', input.name === 'confirmPassword' ? 'Show confirmation password' : 'Show password'); button.setAttribute('aria-pressed', 'false'); });
     form.querySelector('button[type=submit]').innerHTML = value ? 'Create account <span>→</span>' : 'Sign in <span>→</span>';
-    $('switchPrompt').textContent = value ? 'Already have an account?' : 'New to Folio?'; $('switchMode').textContent = value ? 'Sign in' : 'Create an account'; $('switchMode').hidden = false;
+    $('switchPrompt').textContent = value ? 'Already have an account?' : 'New here?'; $('switchMode').textContent = value ? 'Sign in' : 'Create Account'; $('switchMode').hidden = false;
     $('forgotLink').hidden = value; $('authDivider').hidden = value; $('googleLogin').hidden = value;
   };
   function showVerification(email) {

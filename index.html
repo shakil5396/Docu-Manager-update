@@ -1,1 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091321"><title>Sign in · Folio Vault</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/responsible.css"><link rel="stylesheet" href="/css/vault.css"></head><body class="vault-app auth-page"><main class="auth-layout"><section class="auth-story"><a class="vault-brand" href="index.html"><img src="/Assets/logo.png" alt=""><span><b>Folio</b><small>DOCUMENT VAULT</small></span></a><div class="story-copy"><div class="eyebrow">A HOME FOR WHAT MATTERS</div><h1>Keep the important things<br><em>close, calm, and secure.</em></h1><p>Your documents, thoughtfully organized in one private place.</p></div><div class="story-note"><span>“</span><p>Less searching. More peace of mind.</p><small>YOUR PERSONAL DOCUMENT SPACE</small></div><div class="auth-decoration"></div></section><section class="auth-panel"><div class="auth-card"><div class="auth-mobile-brand vault-brand"><img src="/Assets/logo.png" alt=""><span><b>Folio</b><small>DOCUMENT VAULT</small></span></div><div class="eyebrow">YOUR PRIVATE WORKSPACE</div><h2 id="authTitle">Welcome back</h2><p class="auth-intro" id="authIntro">Sign in to your account to continue.</p><div id="authError" class="auth-message" role="alert" hidden></div><form id="loginForm" class="auth-form"><label id="nameWrap" hidden>Full name<input name="name" autocomplete="name" maxlength="100" placeholder="How should we greet you?"></label><label>Email address<input name="email" type="email" required autocomplete="email" placeholder="you@gmail.com"></label><label id="passwordWrap">Password<span class="auth-password-field"><input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" placeholder="At least 8 characters"><button id="togglePassword" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></span></label><label id="confirmPasswordWrap" hidden>Confirm password<span class="auth-password-field"><input name="confirmPassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" placeholder="Repeat your password"><button id="toggleConfirmPassword" type="button" data-password-toggle aria-label="Show confirmation password" aria-pressed="false">Show</button></span></label><button class="button button-primary auth-submit" type="submit">Sign in <span>→</span></button></form><div id="verificationPanel" class="auth-verification" hidden><div class="auth-otp-mark" aria-hidden="true">✉</div><h3>Check your inbox</h3><p>Enter the 6-digit code sent to <b id="verificationEmail"></b>. It expires in 10 minutes.</p><form id="verificationForm" class="auth-otp-form"><label for="verificationCode">Email verification code</label><input id="verificationCode" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="000000"><button class="button button-primary auth-submit" type="submit">Verify email <span>→</span></button></form><button id="resendCode" type="button" class="auth-resend" disabled>Resend code in 60s</button><button id="backToLogin" type="button" class="auth-back">Use a different email</button></div><a id="forgotLink" class="forgot-link" href="forgot-password.html">Forgot password?</a><div id="authDivider" class="auth-divider"><span>or</span></div><a id="googleLogin" class="google-auth-button" href="/api/auth/google"><span class="google-g" aria-hidden="true">G</span>Continue with Google</a><p class="auth-switch"><span id="switchPrompt">New to Folio?</span> <button id="switchMode" type="button">Create an account</button></p><div class="auth-foot"><span><i class="status-dot"></i> Encrypted connection</span><span>Private by design</span></div></div></section></main><script src="/js/login.js" defer></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091321"><title>Sign in · Folio Vault</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/responsible.css"><link rel="stylesheet" href="/css/vault.css"></head><body class="vault-app auth-page login-page"><main class="auth-layout">
+  <section class="auth-story" aria-label="Document Manager">
+    <a class="vault-brand auth-brand" href="index.html">
+      <img src="/Assets/logo.png" alt="">
+      <span><b>Document Manager</b><small>SECURE WORKSPACE</small></span>
+    </a>
+    <div class="auth-story-content">
+      <div class="auth-illustration" aria-hidden="true">
+        <svg viewBox="0 0 360 250" role="presentation">
+          <ellipse cx="177" cy="215" rx="142" ry="15" fill="#0b2b5a" opacity=".55"/>
+          <path d="M58 83h78l18 20h144a13 13 0 0 1 13 13v92a14 14 0 0 1-14 14H61a14 14 0 0 1-14-14V98a15 15 0 0 1 11-15Z" fill="#1261c7" stroke="#56a4ff" stroke-width="4"/>
+          <path d="M55 123h238v79a12 12 0 0 1-12 12H68a13 13 0 0 1-13-13Z" fill="url(#folderGradient)"/>
+          <rect x="111" y="35" width="112" height="145" rx="12" fill="#eaf4ff" stroke="#a9d1ff" stroke-width="4" transform="rotate(-5 111 35)"/>
+          <path d="m134 75 60-5M136 98l58-5M138 121l55-5M140 144l38-4" stroke="#72a6df" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+          <path d="M196 138h48a11 11 0 0 1 11 11v39h-74v-39a11 11 0 0 1 11-11Z" fill="#ffd078" stroke="#ffe4ae" stroke-width="4"/>
+          <path d="M184 150h78a9 9 0 0 1 9 9v37h-96v-37a9 9 0 0 1 9-9Z" fill="#ffb83f" stroke="#ffe1a0" stroke-width="4"/>
+          <path d="M270 47c0-16 13-29 29-29 12 0 22 7 27 17 16-2 29 10 29 25 0 14-11 25-25 25h-59c-12 0-22-10-22-22 0-8 5-13 11-16 3-1 6-1 10 0Z" fill="#4eabff"/>
+          <path d="M307 70v28m0-28-11 12m11-12 11 12" stroke="#082d66" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m299 147 27-12 27 12v27c0 19-12 33-27 41-15-8-27-22-27-41Z" fill="#087cf1" stroke="#8bc3ff" stroke-width="4"/>
+          <path d="m313 173 9 9 18-21" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="folderGradient" x1="55" x2="290" y1="125" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#1e88ff"/><stop offset="1" stop-color="#0b429f"/></linearGradient></defs>
+        </svg>
+      </div>
+      <h1>Document Manager</h1>
+      <p>Organize, Store and Manage<br>Your Documents Securely</p>
+      <ul class="auth-features">
+        <li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2H21v10H3z"/><path d="M3 7.5V5h7l2 2"/></svg></span>Centralized Document Storage</li>
+        <li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2A4.8 4.8 0 0 1 8.3 13h1.4a4.8 4.8 0 0 1 4.8 4.8V19z"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 13a4.5 4.5 0 0 1 3.5 4.4V19h-3"/></svg></span>Role-based Access</li>
+        <li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span>Secure &amp; Reliable</li>
+      </ul>
+    </div>
+    <div class="auth-story-footer"><span class="status-dot"></span>Private by design</div>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-mobile-brand vault-brand">
+        <img src="/Assets/logo.png" alt="">
+        <span><b>Document Manager</b><small>SECURE WORKSPACE</small></span>
+      </div>
+      <div class="auth-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M14 5h15l10 10v24a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Z"/><path d="M29 5v11h10M17 23h13M17 29h13M17 35h9"/><path d="M7 13V7a4 4 0 0 1 4-4h15"/></svg>
+      </div>
+      <h2 id="authTitle">Sign In</h2>
+      <p class="auth-intro" id="authIntro">Access your Document Manager account</p>
+      <div id="authError" class="auth-message" role="alert" hidden></div>
+      <form id="loginForm" class="auth-form">
+        <label id="nameWrap" hidden>Full name<input name="name" autocomplete="name" maxlength="100" placeholder="How should we greet you?"></label>
+        <label>Email Address<span class="auth-input-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="m3.5 5 6.5 5 6.5-5"/></svg><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label>
+        <label id="passwordWrap">Password<span class="auth-password-field"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6.5 8V5.5a3.5 3.5 0 0 1 7 0V8"/></svg><input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" placeholder="Enter your password"><button id="togglePassword" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></span></label>
+        <label id="confirmPasswordWrap" hidden>Confirm password<span class="auth-password-field"><input name="confirmPassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" placeholder="Repeat your password"><button id="toggleConfirmPassword" type="button" data-password-toggle aria-label="Show confirmation password" aria-pressed="false">Show</button></span></label>
+        <a id="forgotLink" class="forgot-link" href="forgot-password.html">Forgot Password?</a>
+        <button class="button button-primary auth-submit" type="submit"><span class="signin-icon" aria-hidden="true">↪</span>Sign In</button>
+      </form>
+      <div id="verificationPanel" class="auth-verification" hidden><div class="auth-otp-mark" aria-hidden="true">✉</div><h3>Check your inbox</h3><p>Enter the 6-digit code sent to <b id="verificationEmail"></b>. It expires in 10 minutes.</p><form id="verificationForm" class="auth-otp-form"><label for="verificationCode">Email verification code</label><input id="verificationCode" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="000000"><button class="button button-primary auth-submit" type="submit">Verify email <span>→</span></button></form><button id="resendCode" type="button" class="auth-resend" disabled>Resend code in 60s</button><button id="backToLogin" type="button" class="auth-back">Use a different email</button></div>
+      <div id="authDivider" class="auth-divider"><span>OR</span></div>
+      <a id="googleLogin" class="google-auth-button" href="/api/auth/google"><span class="google-g" aria-hidden="true">G</span>Sign in with Google</a>
+      <p class="auth-switch"><span id="switchPrompt">New here?</span> <button id="switchMode" type="button">Create Account</button></p>
+      <div class="auth-foot"><span><i class="status-dot"></i> Encrypted connection</span><span>Private by design</span></div>
+    </div>
+  </section>
+</main><script src="/js/login.js" defer></script></body></html>
