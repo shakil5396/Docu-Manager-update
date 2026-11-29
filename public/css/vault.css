@@ -201,3 +201,9 @@ body.login-page{background:radial-gradient(ellipse at 50% 45%,#0d2a50 0%,#080d19
 .document-detail-panel .pdf-canvas-wrap{max-height:42dvh;padding:8px}
 .document-detail-panel .preview-toolbar{flex-wrap:wrap}
 @media(max-width:600px){.document-detail-panel .vault-modal{width:100%;min-width:0;max-width:100%;border-radius:0;padding:22px 16px}}
+
+/* Keep the direct card delete action compact and visible at narrow widths. */
+.vault-card-actions{flex-wrap:wrap}
+.vault-card-actions .card-delete-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-color:#a34c5548;background:#a9283614;color:#f2a0a3}
+.vault-card-actions .card-delete-action:hover{border-color:#d36b734f;background:#bc303a26;color:#ffd0d1}
+.trash-icon{width:12px;height:12px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}

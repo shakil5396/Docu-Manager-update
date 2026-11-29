@@ -4045,3 +4045,15 @@ body.vault-app{margin:0;min-height:100vh;color:var(--vault-text);background:radi
 .vault-app .button-primary:hover{border-color:#42a1ff;background:#0875e8;color:#fff}
 .vault-app .button-secondary{border-color:#304966;background:#17243a;color:#fff}
 .vault-app .button-secondary:hover{border-color:#47709d;background:#1a2d47;color:#fff}
+
+/* Mobile drawer close control and dimmed outside-click layer. */
+.vault-sidebar{overflow-y:auto;overscroll-behavior:contain}
+.sidebar-close{display:none}
+body.mobile-nav-open::after{content:"";position:fixed;inset:0;z-index:29;background:#02081299}
+@media(min-width:821px){body.mobile-nav-open::after{display:none}}
+@media(max-width:820px){
+  .vault-sidebar{z-index:40}
+  .sidebar-close{position:absolute;top:14px;right:14px;z-index:1;display:grid;width:38px;height:38px;min-width:38px;min-height:38px;border:1px solid var(--vault-line);border-radius:8px;background:#101d2c;color:#d8e5f5;font-size:24px}
+  .vault-brand{padding-right:48px}
+}
+#emptyTrashButton[hidden],#emptyUpload[hidden]{display:none!important}
