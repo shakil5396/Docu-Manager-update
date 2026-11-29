@@ -21,37 +21,36 @@ npm start
 
 Open [http://localhost:5000](http://localhost:5000). Set `SMTP_URL`, `SMTP_FROM`, and `APP_BASE_URL` to enable verification and password reset emails.
 
-## Deploy to Render with GitHub and Atlas Free
+## Deploy to Vercel with GitHub and Atlas
 
-The recommended setup is a Render **Web Service** using the GitHub repository root, build command `npm install`, and start command `node backend/server.js`. Select Node as the runtime. The root `package.json` installs the runtime dependencies.
+This repository contains `vercel.json`, the `api/[...path].js` Express adapter, and a small build script that copies the root HTML pages plus `public/` assets into an allowlisted `dist/` directory. Import the GitHub repository into Vercel and use the repository root as the **Root Directory**. Keep the **Framework Preset** set to Other and do not override the build or output settings from `vercel.json`. Vercel installs the root `package.json`, builds the static output, and deploys the API function. Use a Node.js version at least 20.19.
 
-Set these Render environment variables under **Environment**:
+Add these variables in Vercel **Project Settings → Environment Variables**. Set secrets for Production, and add Preview values only when you intend to test those flows:
 
 | Key | Value |
 | --- | --- |
-| `MONGODB_URI` | Your Atlas application database connection string (keep it private) |
+| `MONGODB_URI` | Existing Atlas application database connection string (keep it private) |
 | `JWT_SECRET` | A randomly generated secret of 32+ characters |
 | `NODE_ENV` | `production` |
 | `COOKIE_SECURE` | `true` |
 | `TRUST_PROXY` | `1` |
-| `ATLAS_FILE_STORAGE_LIMIT_MB` | `250` (default) |
-| `MAX_FILE_SIZE_MB` | `20` (default) |
-| `APP_BASE_URL` | Your HTTPS Render service URL |
+| `ATLAS_FILE_STORAGE_LIMIT_MB` | Keep the existing limit, or `250` if unset |
+| `MAX_FILE_SIZE_MB` | `4` for Vercel Hobby |
+| `MAX_FILES_PER_UPLOAD` | `1` for Vercel Hobby |
+| `APP_BASE_URL` | Your final HTTPS Vercel domain (custom domain if configured) |
 | `SMTP_URL` | Nodemailer SMTP connection URL for verification and password reset email |
 | `SMTP_FROM` | Verified sender address, for example `Document Manager <no-reply@your-domain>` |
 | `GOOGLE_CLIENT_ID` | Google OAuth web client ID (optional if Google sign-in is not enabled) |
 | `GOOGLE_CLIENT_SECRET` | Matching Google OAuth client secret |
 | `GOOGLE_REDIRECT_URI` | Exact HTTPS callback URL: `<APP_BASE_URL>/api/auth/google/callback` |
 
-Do not set AWS or S3 variables. Files are written to a GridFS bucket in Atlas and therefore do not depend on Render's temporary filesystem. GridFS data consumes the same Atlas storage quota as the rest of the database. Atlas M0 currently has a 512 MB total storage limit; this app caps file content at 250 MB by default to leave room for database records and indexes. A free tier is suitable for a small demo, not large production archives. If the existing Atlas project already uses substantial storage, lower `ATLAS_FILE_STORAGE_LIMIT_MB` accordingly.
+The Vercel Hobby plan limits function request bodies to 4.5 MB. This app sends uploads through its API function, so the Vercel settings above keep each request below that cap. The dashboard reads the configured limits from the existing document summary response and displays them before upload. Files remain in the existing private Atlas GridFS bucket; this migration does not move stored documents or change the database schema. The trade-off is a 4 MB maximum file size and one file per request on Hobby. Vercel documents a 20 MiB larger-body beta for eligible 4 GB Performance functions, but that is not available as the default Hobby configuration and still cannot accept a 10-file batch larger than the request cap.
 
-Create an Atlas database user with only the needed read/write access to the app database, then allow the Render service's outbound IP ranges in Atlas **Network Access**. Do not leave `0.0.0.0/0` enabled longer than necessary. Keep `MONGODB_URI` and `JWT_SECRET` in Render's secret environment settings, never in GitHub. If the Atlas password was shared in chat, rotate it in Atlas and update the Render value before redeploying.
+Vercel Hobby functions use dynamic outbound IP addresses. Check the Atlas **Network Access** allowlist before switching traffic: if it only allows Render IPs, Vercel cannot connect reliably from Hobby. Vercel static egress IPs require a paid plan. Keep the Atlas database user scoped to this database and keep `MONGODB_URI` and `JWT_SECRET` only in Vercel's encrypted environment settings. Do not open the Atlas network to all IPs as a production shortcut.
 
-After setting the variables, save and redeploy the latest GitHub commit. Check `https://<your-service>/api/health` for a successful response with `database: "connected"`; then register a test account and verify file upload, preview, and download.
+Before the first production deploy, set `APP_BASE_URL` to the final Vercel domain and add `<APP_BASE_URL>/api/auth/google/callback` to the Google OAuth client's authorized redirect URIs. Configure SMTP with a provider allowed to send as `SMTP_FROM`. Deploy a Preview first, then verify `/api/health` reports `database: "connected"`, and test login, registration email, file upload, preview, and download. Keep the Render service running until Vercel passes those checks; the same Atlas GridFS data can be used by both services during the transition.
 
-For Google sign-in, add the exact `GOOGLE_REDIRECT_URI` above to the authorized redirect URIs in Google Cloud Console. Configure the SMTP sender with a provider that permits sending as `SMTP_FROM`. Keep all provider credentials in the host's secret environment settings, never in Git.
-
-Render's free service may spin down after inactivity, which can make its first request slow. The app does not depend on a Render persistent disk for uploaded files. The GridFS quota reservation is stored in Atlas and enforced across service instances.
+For Google sign-in on Preview deployments, add each Preview callback URL to Google Cloud Console and set matching Preview environment variables. Otherwise, test Google sign-in on the production domain after it is configured.
 
 ## First administrator
 
