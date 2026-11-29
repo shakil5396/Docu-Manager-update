@@ -32,7 +32,7 @@ async function issueVerificationCode(user, { force = false } = {}) {
   if (token) Object.assign(token, values); else token = new EmailVerificationToken({ userId: user._id, ...values });
   await token.save();
   try {
-    await getMailer().sendMail({ from: process.env.SMTP_FROM || 'Folio Vault <no-reply@example.com>', to: user.email, subject: 'Your Folio verification code', text: `Your Folio verification code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`, html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:32px;color:#102038"><p style="color:#397ee8;font-weight:bold;letter-spacing:2px">FOLIO VAULT</p><h1>Verify your email</h1><p>Enter this code to finish creating your account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#266fda">${code}</p><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>` });
+    await getMailer().sendMail({ from: process.env.SMTP_FROM || 'Document Manager <no-reply@example.com>', to: user.email, subject: 'Your Document Manager verification code', text: `Your Document Manager verification code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`, html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:32px;color:#102038"><p style="color:#397ee8;font-weight:bold;letter-spacing:2px">DOCUMENT MANAGER</p><h1>Verify your email</h1><p>Enter this code to finish creating your account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#266fda">${code}</p><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>` });
   } catch (mailError) { console.error('Verification email delivery failed:', mailError.message); throw error(503, 'We could not send your verification email. Please try again shortly.'); }
 }
 
@@ -168,7 +168,7 @@ exports.forgotPassword = async (req, res, next) => { try {
   if (user && process.env.SMTP_URL) {
     const token = crypto.randomBytes(32).toString('hex'); await ResetToken.deleteMany({ userId: user._id }); await ResetToken.create({ userId: user._id, tokenHash: crypto.createHash('sha256').update(token).digest('hex'), expiresAt: new Date(Date.now() + 60 * 60 * 1000) });
     const transport = nodemailer.createTransport(process.env.SMTP_URL); const link = `${baseUrl()}/reset-password.html?token=${token}`;
-    try { await transport.sendMail({ from: process.env.SMTP_FROM || 'Folio Vault <no-reply@example.com>', to: user.email, subject: 'Reset your Folio Vault password', text: `Use this link within one hour to reset your password: ${link}` }); }
+    try { await transport.sendMail({ from: process.env.SMTP_FROM || 'Document Manager <no-reply@example.com>', to: user.email, subject: 'Reset your Document Manager password', text: `Use this link within one hour to reset your password: ${link}` }); }
     catch (mailError) { console.error('Password reset delivery failed:', mailError.message); await ResetToken.deleteMany({ userId: user._id }); }
   }
   res.json({ success: true, message: 'If an active account exists and email delivery is configured, a reset link will arrive shortly.' });

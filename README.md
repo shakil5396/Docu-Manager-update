@@ -1,6 +1,6 @@
-# Folio Vault
+# Document Manager
 
-Folio Vault is a multi-user document manager with an HTML/CSS/JavaScript frontend, an Express API, MongoDB/Mongoose metadata, and private file storage in MongoDB Atlas GridFS. It reuses the existing `Assets/logo.png` and midnight-blue workspace design.
+Document Manager is a multi-user document manager with an HTML/CSS/JavaScript frontend, an Express API, MongoDB/Mongoose metadata, and private file storage in MongoDB Atlas GridFS. It reuses the existing `Assets/document-manager-mark.svg` and midnight-blue workspace design.
 
 ## Requirements
 

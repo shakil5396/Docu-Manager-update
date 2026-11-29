@@ -43,7 +43,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault(); clearError(); if (!form.reportValidity()) return;
     const email = form.elements.email.value.trim().toLowerCase(), password = form.elements.password.value;
-    if (registering && !/^[^\s@]+@gmail\.com$/.test(email)) return showError('Use a Gmail address to create a Folio account.');
+    if (registering && !/^[^\s@]+@gmail\.com$/.test(email)) return showError('Use a Gmail address to create a Document Manager account.');
     if (registering && password !== form.elements.confirmPassword.value) return showError('Your passwords do not match.');
     const button = form.querySelector('button[type=submit]'), old = button.innerHTML; button.disabled = true; button.textContent = registering ? 'Sending verification code…' : 'Signing in…';
     const payload = { email, password }; if (registering) payload.name = form.elements.name.value.trim();

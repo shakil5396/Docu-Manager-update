@@ -19,10 +19,10 @@
 :root {
 
     --primary: #168bff;
-    --primary-dark: #0870dc;
+    --primary-dark: #0875e8;
 
     --background: #080d19;
-    --white: #101c30;
+    --white: #111c30;
 
     --text: #f5f7fc;
     --muted: #aab4c5;
@@ -33,7 +33,9 @@
     --danger: #ff747d;
     --warning: #ffc928;
     --vault-bg: #080d19;
-    --vault-panel: #101c30;
+    --vault-panel: #111c30;
+    --vault-secondary: #0d1525;
+    --vault-elevated: #17243a;
     --vault-line: rgba(112,153,205,.2);
     --vault-text: #f5f7fc;
     --vault-muted: #aab4c5;
@@ -4040,6 +4042,6 @@ body.vault-app{margin:0;min-height:100vh;color:var(--vault-text);background:radi
 
 .vault-app :where(input,select,textarea){color-scheme:dark}
 .vault-app .button-primary{border-color:#168bff;background:#168bff;color:#fff;box-shadow:0 8px 22px #168bff30}
-.vault-app .button-primary:hover{border-color:#42a1ff;background:#0878ed;color:#fff}
-.vault-app .button-secondary{border-color:#304966;background:#14243a;color:#e4ebf5}
+.vault-app .button-primary:hover{border-color:#42a1ff;background:#0875e8;color:#fff}
+.vault-app .button-secondary{border-color:#304966;background:#17243a;color:#fff}
 .vault-app .button-secondary:hover{border-color:#47709d;background:#1a2d47;color:#fff}

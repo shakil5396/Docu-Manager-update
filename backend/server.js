@@ -35,14 +35,14 @@ app.use('/vendor/pdfjs', express.static(pdfJsBuildPath, { immutable: true, maxAg
 app.use('/api/vendor/pdfjs', express.static(pdfJsBuildPath, { immutable: true, maxAge: '1d', index: false }));
 app.use((req, res, next) => { if (!req.path.startsWith('/api/')) return next(); connectDatabase().then(() => next()).catch(next); });
 app.use('/api/auth', authRoutes); app.use('/api/documents', documentRoutes); app.use('/api/folders', folderRoutes); app.use('/api/admin', adminRoutes);
-app.get('/api/health', (_req, res) => res.json({ success: true, database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', service: 'Folio Vault' }));
+app.get('/api/health', (_req, res) => res.json({ success: true, database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', service: 'Document Manager' }));
 app.use(['/backend', '/uploads', '/private_uploads'], (_req, res) => res.status(404).send('Not found'));
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: false, dotfiles: 'deny', setHeaders(res, file) { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
 app.use(express.static(path.join(__dirname, '..'), { index: false, dotfiles: 'deny', setHeaders(res, file) { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'index.html')));
 app.use((req, res) => req.path.startsWith('/api/') ? res.status(404).json({ success: false, message: 'API route not found.' }) : res.status(404).sendFile(path.join(__dirname, '..', 'index.html')));
 app.use((error, req, res, _next) => { if (error instanceof multer.MulterError) return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ success: false, message: error.code === 'LIMIT_FILE_SIZE' ? 'The file exceeds your upload size limit.' : 'The upload could not be accepted.' }); const status = error.status || (error.name === 'ValidationError' || error.name === 'CastError' ? 400 : 500); console.error('Request error:', error.message); res.status(status).json({ success: false, message: status >= 500 ? 'The request could not be completed.' : error.message }); });
-async function start() { await connectDatabase(); const server = app.listen(port, () => console.log(`Folio Vault API listening on http://localhost:${port}`)); const shutdown = () => server.close(async () => { await mongoose.disconnect(); process.exit(0); }); process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown); }
+async function start() { await connectDatabase(); const server = app.listen(port, () => console.log(`Document Manager API listening on http://localhost:${port}`)); const shutdown = () => server.close(async () => { await mongoose.disconnect(); process.exit(0); }); process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown); }
 if (require.main === module) start().catch(error => { console.error('Startup failed:', error.message); process.exit(1); });
 // Export the Express app itself for Vercel's Express runtime, while retaining
 // named properties for the explicit api/[...path].js adapter and local tools.
