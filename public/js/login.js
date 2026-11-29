@@ -13,15 +13,15 @@
     $('nameWrap').hidden = !value; $('confirmPasswordWrap').hidden = !value;
     form.elements.name.required = value; form.elements.confirmPassword.required = value;
     form.elements.password.autocomplete = value ? 'new-password' : 'current-password';
-    $('togglePassword').textContent = 'Show'; $('togglePassword').setAttribute('aria-label', 'Show password'); form.elements.password.type = 'password';
+    document.querySelectorAll('[data-password-toggle]').forEach(button => { const input = button.parentElement.querySelector('input'); input.type = 'password'; button.textContent = 'Show'; button.setAttribute('aria-label', input.name === 'confirmPassword' ? 'Show confirmation password' : 'Show password'); button.setAttribute('aria-pressed', 'false'); });
     form.querySelector('button[type=submit]').innerHTML = value ? 'Create account <span>→</span>' : 'Sign in <span>→</span>';
-    $('authModeSwitch').hidden = false; $('modeSignIn').classList.toggle('is-active', !value); $('modeSignUp').classList.toggle('is-active', value); $('modeSignIn').setAttribute('aria-pressed', String(!value)); $('modeSignUp').setAttribute('aria-pressed', String(value));
+    $('switchPrompt').textContent = value ? 'Already have an account?' : 'New to Folio?'; $('switchMode').textContent = value ? 'Sign in' : 'Create an account'; $('switchMode').hidden = false;
     $('forgotLink').hidden = value; $('authDivider').hidden = value; $('googleLogin').hidden = value;
   };
   function showVerification(email) {
     verificationEmail = email; $('verificationEmail').textContent = email; $('verificationPanel').hidden = false; form.hidden = true;
     $('authTitle').textContent = 'Verify your email'; $('authIntro').textContent = 'One quick check before you enter your private vault.';
-    $('forgotLink').hidden = true; $('authDivider').hidden = true; $('googleLogin').hidden = true; $('authModeSwitch').hidden = true;
+    $('forgotLink').hidden = true; $('authDivider').hidden = true; $('googleLogin').hidden = true; $('switchPrompt').textContent = ''; $('switchMode').hidden = true;
     $('verificationCode').value = ''; clearError(); startResendTimer(60); $('verificationCode').focus();
   }
   function startResendTimer(seconds) {
@@ -33,8 +33,8 @@
     const response = await fetch(`/api/auth/${path}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => ({})); if (!response.ok) { const error = new Error(data.message || 'Unable to complete this request.'); error.code = data.code; error.status = response.status; throw error; } return data;
   }
-  $('modeSignIn').addEventListener('click', () => setMode(false)); $('modeSignUp').addEventListener('click', () => setMode(true));
-  $('togglePassword').addEventListener('click', () => { const input = form.elements.password, visible = input.type === 'password'; input.type = visible ? 'text' : 'password'; $('togglePassword').textContent = visible ? 'Hide' : 'Show'; $('togglePassword').setAttribute('aria-label', visible ? 'Hide password' : 'Show password'); input.focus(); });
+  $('switchMode').addEventListener('click', () => setMode(!registering));
+  document.querySelectorAll('[data-password-toggle]').forEach(button => button.addEventListener('click', () => { const input = button.parentElement.querySelector('input'), visible = input.type === 'password'; input.type = visible ? 'text' : 'password'; button.textContent = visible ? 'Hide' : 'Show'; button.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${input.name === 'confirmPassword' ? 'confirmation ' : ''}password`); button.setAttribute('aria-pressed', String(visible)); input.focus(); }));
   $('backToLogin').addEventListener('click', () => { clearInterval(resendTimer); form.elements.email.value = ''; form.elements.password.value = ''; setMode(false); form.elements.email.focus(); });
   $('resendCode').addEventListener('click', async () => { const button = $('resendCode'); button.disabled = true; try { await request('resend-verification', { email: verificationEmail }); startResendTimer(60); showError('A new code has been sent.'); errorBox.classList.add('is-success'); } catch (error) { showError(error.message); button.disabled = false; } });
   setMode(new URLSearchParams(location.search).get('mode') === 'register');
