@@ -207,3 +207,6 @@ body.login-page{background:radial-gradient(ellipse at 50% 45%,#0d2a50 0%,#080d19
 .vault-card-actions .card-delete-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;border-color:#a34c5548;background:#a9283614;color:#f2a0a3}
 .vault-card-actions .card-delete-action:hover{border-color:#d36b734f;background:#bc303a26;color:#ffd0d1}
 .trash-icon{width:12px;height:12px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+
+/* Honor hidden UI state on every viewport; component display rules otherwise override the browser default. */
+[hidden]{display:none!important}
