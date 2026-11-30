@@ -289,3 +289,80 @@ body.vault-app.is-overview{min-width:320px;overflow-x:hidden;background:#071426;
 @media(max-width:1000px){.is-overview .workspace-top-grid{grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr)}.is-overview .workspace-documents-card .document-heading{align-items:flex-start;flex-direction:column}.is-overview .workspace-filters{width:100%}.is-overview .workspace-filters .table-search-field{flex:1}.is-overview .workspace-filters .table-search-field input{width:100%}}
 @media(max-width:760px){.is-overview .workspace-top-grid{grid-template-columns:1fr}.is-overview .workspace-card,.is-overview .thoughts-card{padding:15px}.is-overview .workspace-documents-card{padding:14px 12px}.is-overview .workspace-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.is-overview .workspace-filters select,.is-overview .workspace-filters input{width:100%;min-width:0}.is-overview .workspace-filters .table-search-field{grid-column:1/-1}.is-overview .custom-date-range{grid-column:1/-1}.is-overview .workspace-document-table{overflow-x:auto;overscroll-behavior-x:contain}.is-overview .workspace-document-table .table-head,.is-overview .workspace-document-row{min-width:720px}}
 @media(max-width:480px){.is-overview .vault-content{padding:13px 10px}.is-overview .welcome-row{min-height:104px;padding:18px}.is-overview .welcome-row h1{font-size:26px}.is-overview .welcome-row p{max-width:300px;font-size:12px}.is-overview .workspace-top-grid{gap:11px;margin-bottom:11px}.is-overview .dashboard-dropzone{min-height:145px}.is-overview .workspace-documents-card .document-heading h2{font-size:18px}.is-overview .workspace-filters{grid-template-columns:1fr 1fr}}
+
+/* Shared midnight-blue system for dashboard, account, recovery, and admin pages. */
+:root{--background:#071426;--vault-bg:#071426;--vault-panel:#0d1c32;--vault-secondary:#0a192c;--vault-elevated:#132744;--vault-line:rgba(94,151,213,.2);--vault-text:#edf4ff;--vault-muted:#91a6c1;--vault-blue:#168bff;--sidebar-width:258px}
+body.vault-app{min-width:320px;overflow-x:hidden;background:#071426;color:#edf4ff}
+.vault-sidebar{background:#091629;border-color:#1a3451;color:#c8d7eb}
+.vault-brand{border-color:#1a3451}
+.vault-nav{gap:3px}
+.nav-section-label{margin:15px 10px 5px;padding:0 6px;color:#7189a7;font-size:9px;font-weight:700;letter-spacing:.12em}
+.vault-nav a,.vault-subnav a{border-radius:9px;transition:background .15s,border-color .15s,color .15s}
+.vault-nav a:hover,.vault-subnav a:hover{background:#10233c;color:#eaf4ff}
+.vault-nav a.active,.vault-nav a[aria-current="page"],.vault-subnav a.active{border-color:#168bff;background:linear-gradient(105deg,#143e69,#102b4a);color:#f2f7ff}
+.sidebar-folders .workspace-label{color:#7189a7}
+.folder-nav-item{border-radius:7px;color:#9bb0c9;transition:background .15s,color .15s}
+.folder-nav-item:hover{background:#10233c;color:#eaf4ff}
+.sidebar-bottom{border-color:#1a3451}
+.account-card{border-color:#1a3451;color:#edf4ff}
+.account-copy small,.account-more{color:#8ca2be}
+.logout-button{border:1px solid #29496c;border-radius:9px;background:#0e2036;color:#dbe9fb;text-align:center}
+.logout-button:hover{border-color:#168bff;background:#122d4d}
+.vault-header{border-color:#1a3451;background:#081629;color:#dce9f8}
+.vault-main{background:#071426}
+.vault-content{color:#e5effd}
+.welcome-row{border:1px solid #1d4774;border-radius:16px;background:linear-gradient(120deg,#0c1c31,#0b2039);color:#f0f6ff;box-shadow:0 12px 35px #02081333}
+.welcome-row h1{color:#f0f6ff}
+.welcome-row p,.welcome-row .eyebrow{color:#a8bed8}
+.documents-section,.folder-section,.overview-grid{color:#e4efff}
+.folder-card,.metric-card,.dashboard-side-card,.dashboard-upload-card{border-color:#1d3c5e;background:#0d1c32;color:#e6f0ff}
+.section-heading h2,.metric-value,.metric-label,.folder-card b{color:#eff5ff}
+.table-head,.document-row{color:#d4e3f5}
+.table-head{background:#132845;color:#c7daef}
+.document-row{border-color:#1a3451;background:#09182a}
+.document-row:hover{background:#10223a}
+.document-table,.admin-table-wrap{border-color:#1a3451;background:#09182a}
+.empty-state{border-color:#1a3451;background:#0b1a2d;color:#d4e2f3}
+.empty-state h3{color:#f0f6ff}.empty-state p{color:#98acc5}
+.vault-modal{border-color:#24476d;background:#0c1b30;color:#e7f0fc}
+.vault-modal h2,.modal-eyebrow{color:#eaf3ff}
+.vault-form label,.vault-form .form-note{color:#b7c8de}
+.vault-form input,.vault-form select,.vault-form textarea{border-color:#2a486b;background:#0a192c;color:#e9f2ff}
+.button-secondary{border-color:#29496c;background:#10223a;color:#dce9f8}
+.button-secondary:hover{border-color:#168bff;background:#153154}
+.admin-header{border-color:#1a3451;background:#091629}
+.admin-stats article,.admin-table-wrap,.admin-row{border-color:#1a3451;background:#0d1c32;color:#d4e3f5}
+.admin-row{border-bottom-color:#1a3451}.admin-row:hover{background:#10243d}
+.admin-toolbar h2,.admin-content h1,.report-top{color:#edf4ff}
+.admin-tabs{border-color:#1a3451}.admin-tabs button.active{border-color:#168bff;color:#b8dcff}
+.login-page .auth-layout,.reset-card{border-color:#1d4169;background:#0d1c32;box-shadow:0 24px 70px #02081375}
+.login-page .auth-panel{background:linear-gradient(145deg,#0d1c32,#091629);color:#edf4ff}
+.login-page .auth-card h2,.login-page .auth-verification h3{color:#f0f6ff}
+.login-page .auth-intro,.login-page .auth-verification>p,.login-page .auth-switch{color:#a3b7d0}
+.login-page .auth-form label,.login-page .auth-otp-form label{color:#d3e0ef}
+.login-page .auth-form input,.login-page .auth-password-field,.login-page .auth-otp-form input{border-color:#29496c;background:#09182b;color:#eff6ff}
+.login-page .auth-form input::placeholder{color:#7f96b3}
+.login-page .auth-input-icon svg,.login-page .auth-password-field>svg{stroke:#9dbfe5}
+.login-page .forgot-link,.login-page .auth-switch button,.login-page .auth-resend,.login-page .auth-back{color:#77b6ff}
+.login-page .auth-divider{color:#8298b3}.login-page .auth-divider:before,.login-page .auth-divider:after{background:#29405c}
+.login-page .google-auth-button{border-color:#2a4667;background:#10223a;color:#e7f0fc}.login-page .google-auth-button:hover{border-color:#168bff;background:#142b49}
+.reset-card{color:#e8f1ff}.reset-card h1{color:#f1f6ff}.reset-card .auth-intro{color:#a1b5ce}
+.reset-layout>.vault-brand{color:#e8f1ff}.reset-layout>.vault-brand small{color:#82b8f7}
+.vault-type-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+.vault-tools-controls{flex-wrap:wrap}
+.vault-date-control,.vault-custom-dates>label{display:grid;gap:4px;color:#9aadc4;font-size:9px;font-weight:600}
+.vault-date-control select,.vault-custom-dates input{height:34px;padding:0 9px;border:1px solid var(--vault-line);border-radius:8px;background:#0b1725;color:#dbe8f8;font:10px "DM Sans",sans-serif}
+.vault-custom-dates{display:flex;gap:7px;align-items:flex-end}
+.workspace-filters{gap:10px}
+.workspace-skeleton{height:48px;min-width:780px;display:grid;grid-template-columns:48px minmax(220px,1.7fr) minmax(140px,.8fr) minmax(130px,.8fr) minmax(120px,.7fr);align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #1a304b}
+.workspace-skeleton i{height:10px;border-radius:9px;background:linear-gradient(90deg,#10213a,#18304d,#10213a);background-size:200% 100%;animation:workspace-shimmer 1.8s linear infinite}
+@keyframes workspace-shimmer{to{background-position:-200% 0}}
+@media(max-width:1100px){.vault-type-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.vault-type-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.vault-sidebar .nav-section-label{margin-top:11px}.vault-tools-controls{align-items:flex-end}.vault-date-control select{min-width:120px}}
+@media(prefers-reduced-motion:reduce){.workspace-skeleton i{animation:none}.vault-nav a,.vault-subnav a,.folder-nav-item,.logout-button{transition:none}}
+/* Keep large libraries responsive without rendering every card at once. */
+.vault-pagination{display:flex;justify-content:center;align-items:center;gap:8px;padding:20px 0 4px}
+.vault-pagination[hidden]{display:none}
+.vault-pagination button{min-width:38px;min-height:36px;border:1px solid var(--vault-border,#24466b);border-radius:9px;background:var(--vault-card,#0d1c32);color:var(--vault-text,#dbeafe);cursor:pointer}
+.vault-pagination button[aria-current="page"]{border-color:#168bff;background:#0d4f9c;color:#fff}
+.vault-pagination button:disabled{opacity:.42;cursor:default}

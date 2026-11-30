@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (selector, root = document) => root.querySelector(selector);
-  const state = { user: null, documents: [], folders: [], shared: [], recent: [], summary: {}, uploadLimits: { maxFileSizeMB: 4, maxFilesPerUpload: 1 }, view: 'overview', type: 'all', category: 'all', query: '', folderId: null, modal: null, vaultType: 'pdf', vaultQuery: '', vaultLayout: 'grid', vaultExperience: 'explore', uploadFiles: [], page: 1, pageSize: 10, tableSearch: '', segmentFilter: 'all', dateFilter: 'all' };
+  const state = { user: null, documents: [], folders: [], shared: [], recent: [], summary: {}, uploadLimits: { maxFileSizeMB: 4, maxFilesPerUpload: 1 }, view: 'overview', type: 'all', category: 'all', query: '', folderId: null, modal: null, vaultType: 'all', vaultQuery: '', vaultDateFilter: 'all', vaultLayout: 'grid', vaultExperience: 'explore', uploadFiles: [], vaultPage: 1, page: 1, pageSize: 10, tableSearch: '', segmentFilter: 'all', dateFilter: 'all', uploading: false };
   const MB = 1024 * 1024, STORAGE_LIMIT = 200 * MB;
   let thoughtOwner = '';
   function loadThoughtForUser() {
@@ -20,6 +20,14 @@
     return data;
   };
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  function isWithinDateFilter(value, filter, fromValue, toValue, now = new Date()) {
+    if (filter === 'all') return true;
+    const date = new Date(value); if (Number.isNaN(date.getTime())) return false;
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const from = filter === 'today' ? start : filter === 'custom' ? (fromValue ? new Date(`${fromValue}T00:00:00`) : null) : new Date(start.getTime() - (Number(filter) - 1) * 86400000);
+    const to = filter === 'custom' ? (toValue ? new Date(`${toValue}T23:59:59.999`) : null) : now;
+    return (!from || date >= from) && (!to || date <= to);
+  }
   const prettySize = bytes => { if (!bytes) return '0 B'; const units = ['B', 'KB', 'MB', 'GB']; const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 3); return `${(bytes / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`; };
   const ext = doc => (doc.original_name || doc.name || '').split('.').pop().toLowerCase();
   const mime = doc => String(doc.mimeType || doc.mime_type || '').toLowerCase();
@@ -40,7 +48,7 @@
     return result.sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : sort === 'name-desc' ? b.name.localeCompare(a.name) : sort === 'oldest' ? new Date(a.created_at) - new Date(b.created_at) : sort === 'smallest' ? a.file_size - b.file_size : sort === 'largest' ? b.file_size - a.file_size : new Date(b.created_at) - new Date(a.created_at));
   }
   function render() {
-    const current = state.view === 'folder' ? state.folders.find(f => String(f.id) === String(state.folderId))?.name || 'Folder' : ({ overview: 'My Workspace', documents: 'All documents', favorites: 'Starred', folders: 'Folders', trash: 'Recycle bin', recent: 'Recent files', shared: 'Shared with me', settings: 'Settings' }[state.view] || 'My Workspace');
+    const current = state.view === 'folder' ? state.folders.find(f => String(f.id) === String(state.folderId))?.name || 'Folder' : ({ overview: 'My Workspace', documents: 'My Documents', favorites: 'Favorites', folders: 'Folders', trash: 'Recycle bin', recent: 'Recent files', shared: 'Shared with me', settings: 'Settings' }[state.view] || 'My Workspace');
     $('#crumbCurrent').textContent = current; $('#pageTitle').textContent = current; $('#pageSubtitle').textContent = state.view === 'overview' ? 'Upload, view, segment and organize your documents.' : state.view === 'trash' ? 'Items in trash are only visible to you.' : 'Everything you keep, thoughtfully together.';
     $('#listTitle').firstChild.textContent = state.view === 'overview' ? 'View Documents ' : current + ' ';
     $('#emptyTitle').textContent = state.view === 'trash' ? 'Your trash is empty' : 'Nothing here just yet'; $('#emptyText').textContent = state.view === 'trash' ? 'Deleted documents will appear here.' : 'Upload your first document and it will feel right at home.';
@@ -49,55 +57,64 @@
     const inVault = state.view === 'documents', isHome = state.view === 'overview';
     $('#documentTableHead').innerHTML = isHome ? '<span>#</span><span>File Name</span><span>Segment</span><span>Date</span><span>Actions</span>' : '<span>Name</span><span>Category</span><span>Added</span><span>Size</span><span class="sr-only">Actions</span>';
     let docs = filteredDocs();
-    if (isHome) {
+    if (!inVault && state.view !== 'folders') {
       const query = state.tableSearch.trim().toLowerCase();
       if (state.segmentFilter !== 'all') docs = docs.filter(doc => kind(doc) === state.segmentFilter);
       if (query) docs = docs.filter(doc => `${doc.name || ''} ${doc.original_name || ''} ${doc.category || ''} ${doc.description || ''}`.toLowerCase().includes(query));
       if (state.dateFilter !== 'all') {
-        const now = new Date(), startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const from = state.dateFilter === 'today' ? startOfToday : state.dateFilter === 'custom' ? ($('#customDateFrom').value ? new Date(`${$('#customDateFrom').value}T00:00:00`) : null) : new Date(startOfToday.getTime() - (Number(state.dateFilter) - 1) * 86400000);
-        const to = state.dateFilter === 'custom' ? ($('#customDateTo').value ? new Date(`${$('#customDateTo').value}T23:59:59.999`) : null) : now;
-        docs = docs.filter(doc => { const date = new Date(doc.created_at); return !Number.isNaN(date.getTime()) && (!from || date >= from) && (!to || date <= to); });
+        docs = docs.filter(doc => isWithinDateFilter(doc.created_at, state.dateFilter, $('#customDateFrom').value, $('#customDateTo').value));
       }
     }
-    const trashCount = state.documents.filter(doc => Number(doc.is_deleted)).length; $('#visibleCount').textContent = state.view === 'trash' ? trashCount : docs.length; $('#documentList').replaceChildren(); $('#emptyState').style.display = docs.length ? 'none' : 'grid';
+    const trashCount = state.documents.filter(doc => Number(doc.is_deleted)).length; $('#visibleCount').textContent = state.view === 'trash' ? trashCount : docs.length; $('#documentList').setAttribute('aria-busy', 'false'); $('#documentList').replaceChildren(); $('#emptyState').style.display = docs.length ? 'none' : 'grid';
     const pageSize = isHome ? 50 : state.pageSize, pageCount = Math.max(1, Math.ceil(docs.length / pageSize)); state.page = Math.min(state.page, pageCount);
     docs.slice((state.page - 1) * pageSize, state.page * pageSize).forEach((doc, index) => $('#documentList').append(createDocumentRow(doc, (state.page - 1) * pageSize + index + 1)));
-    document.body.classList.toggle('is-overview', isHome); $('#vaultWorkspace').hidden = !inVault; $('#legacyDocumentsView').hidden = inVault; $('#dashboardHomeGrid').hidden = !isHome; $('#overviewGrid').hidden = true; $('#folderSection').hidden = state.view !== 'folders'; $('#homeWisdom').hidden = true; $('#homeCategories').hidden = true; $('#viewDocumentsButton').hidden = !isHome; $('#newFolderButton').hidden = state.view !== 'folders'; $('#emptyTrashButton').hidden = state.view !== 'trash' || !trashCount; $('#emptyUpload').hidden = state.view === 'trash'; $('#workspaceFilters').hidden = !isHome; if (inVault) renderVault();
+    document.body.classList.toggle('is-overview', isHome); $('#vaultWorkspace').hidden = !inVault; $('#legacyDocumentsView').hidden = inVault || state.view === 'folders'; $('#dashboardHomeGrid').hidden = !isHome; $('#overviewGrid').hidden = true; $('#folderSection').hidden = state.view !== 'folders'; $('#homeWisdom').hidden = true; $('#homeCategories').hidden = true; $('#viewDocumentsButton').hidden = !isHome; $('#newFolderButton').hidden = state.view !== 'folders'; $('#emptyTrashButton').hidden = state.view !== 'trash' || !trashCount; $('#emptyUpload').hidden = state.view === 'trash'; $('#workspaceFilters').hidden = inVault || state.view === 'folders'; if (inVault) renderVault();
     renderPagination(docs.length, pageSize); renderHomeActivity(); renderFolders(); renderStats(); renderCategoryCounts(); renderHomeStorage();
   }
-  const vaultTypeNames = { pdf: 'PDF Library', image: 'Photo Gallery', document: 'Documents', spreadsheet: 'Spreadsheets', presentation: 'Presentations', other: 'Other Files' };
-  const vaultTypeDescriptions = { pdf: 'Paper-like previews, ready to open.', image: 'Moments and visual references, gathered together.', document: 'Letters, notes, and word documents in one place.', spreadsheet: 'Numbers and records, neatly within reach.', presentation: 'Your decks and slide files, all together.', other: 'Every other file you’ve chosen to keep.' };
+  const vaultTypeNames = { all: 'All Documents', pdf: 'PDF Library', image: 'Photo Gallery', document: 'Documents', spreadsheet: 'Spreadsheets', presentation: 'Presentations', other: 'Other Files' };
+  const vaultTypeDescriptions = { all: 'Every file in your private workspace.', pdf: 'Paper-like previews, ready to open.', image: 'Moments and visual references, gathered together.', document: 'Letters, notes, and word documents in one place.', spreadsheet: 'Numbers and records, neatly within reach.', presentation: 'Your decks and slide files, all together.', other: 'Every other file you’ve chosen to keep.' };
   const liveDocuments = () => state.documents.filter(doc => !Number(doc.is_deleted));
-  function renderCategoryCounts() { const files = liveDocuments(), counts = Object.fromEntries(Object.keys(vaultTypeNames).map(type => [type, files.filter(doc => kind(doc) === type).length])); document.querySelectorAll('[data-type-count]').forEach(node => { node.textContent = counts[node.dataset.typeCount] || 0; }); }
+  function renderCategoryCounts() { const files = liveDocuments(), counts = Object.fromEntries(Object.keys(vaultTypeNames).map(type => [type, type === 'all' ? files.length : files.filter(doc => kind(doc) === type).length])); document.querySelectorAll('[data-type-count]').forEach(node => { node.textContent = counts[node.dataset.typeCount] || 0; }); }
   function renderVault() {
     const files = liveDocuments();
-    const counts = Object.fromEntries(Object.keys(vaultTypeNames).map(type => [type, files.filter(doc => kind(doc) === type).length]));
+    const counts = Object.fromEntries(Object.keys(vaultTypeNames).map(type => [type, type === 'all' ? files.length : files.filter(doc => kind(doc) === type).length]));
     renderCategoryCounts();
     const type = state.vaultType;
     const search = (state.vaultQuery || state.query).trim().toLowerCase();
-    let items = files.filter(doc => kind(doc) === type);
+    let items = type === 'all' ? [...files] : files.filter(doc => kind(doc) === type);
     if (search) items = items.filter(doc => `${doc.name || ''} ${doc.original_name || ''} ${doc.category || ''} ${doc.description || ''}`.toLowerCase().includes(search));
+    if (state.vaultDateFilter !== 'all') items = items.filter(doc => isWithinDateFilter(doc.created_at, state.vaultDateFilter, $('#vaultDateFrom').value, $('#vaultDateTo').value));
     const sort = $('#vaultSort').value;
     items.sort((a, b) => sort === 'name' ? String(a.name || '').localeCompare(String(b.name || '')) : sort === 'name-desc' ? String(b.name || '').localeCompare(String(a.name || '')) : sort === 'oldest' ? new Date(a.created_at || 0) - new Date(b.created_at || 0) : sort === 'smallest' ? Number(a.file_size || 0) - Number(b.file_size || 0) : sort === 'largest' ? Number(b.file_size || 0) - Number(a.file_size || 0) : new Date(b.created_at || 0) - new Date(a.created_at || 0));
     $('#vaultSectionTitle').firstChild.textContent = vaultTypeNames[type];
     $('#vaultTypeCount').textContent = counts[type] || 0;
     $('#vaultSectionDescription').textContent = vaultTypeDescriptions[type];
-    $('#vaultResultLabel').textContent = `Showing ${items.length} ${vaultTypeNames[type].toLowerCase()}${search ? ` for “${state.vaultQuery.trim()}”` : ''}`;
-    $('#vaultClearFilters').hidden = !search && sort === 'recent';
+    const pageSize = 24, pageCount = Math.max(1, Math.ceil(items.length / pageSize)); state.vaultPage = Math.min(state.vaultPage, pageCount);
+    $('#vaultResultLabel').textContent = `Showing ${items.length ? (state.vaultPage - 1) * pageSize + 1 : 0}–${Math.min(state.vaultPage * pageSize, items.length)} of ${items.length} ${vaultTypeNames[type].toLowerCase()}${search ? ` for “${state.vaultQuery.trim()}”` : ''}`;
+    $('#vaultClearFilters').hidden = !search && state.vaultDateFilter === 'all' && sort === 'recent';
+    $('#vaultCustomDates').hidden = state.vaultDateFilter !== 'custom';
     document.querySelectorAll('.vault-type-tab').forEach(button => { const selected = button.dataset.vaultType === type; button.classList.toggle('is-active', selected); button.setAttribute('aria-selected', String(selected)); });
     const grid = $('#vaultGrid'); grid.dataset.layout = state.vaultLayout; grid.replaceChildren();
     const currentFolder = $('#vaultUploadFolder').value;
     $('#vaultUploadFolder').innerHTML = `<option value="">No folder</option>${state.folders.map(folder => `<option value="${escape(folder.id)}">${escape(folder.name)}</option>`).join('')}`;
     if (state.folders.some(folder => String(folder.id) === currentFolder)) $('#vaultUploadFolder').value = currentFolder;
-    items.forEach(doc => grid.append(createVaultCard(doc)));
+    items.slice((state.vaultPage - 1) * pageSize, state.vaultPage * pageSize).forEach(doc => grid.append(createVaultCard(doc)));
+    renderVaultPagination(pageCount);
     const empty = !items.length; $('#vaultEmpty').hidden = !empty; grid.hidden = empty;
     const searchEmpty = Boolean(search && !counts[type]);
-    $('#vaultEmptySymbol').textContent = ({ pdf: 'PDF', image: 'IMG', document: 'DOC', spreadsheet: 'XLS', presentation: 'PPT', other: '···' })[type];
+    $('#vaultEmptySymbol').textContent = ({ all: 'ALL', pdf: 'PDF', image: 'IMG', document: 'DOC', spreadsheet: 'XLS', presentation: 'PPT', other: '···' })[type];
     $('#vaultEmptyTitle').textContent = search ? 'No matching files found' : `No ${vaultTypeNames[type]} ${type === 'other' ? 'yet' : 'in this collection yet'}`;
     $('#vaultEmptyText').textContent = search ? 'Try another name or clear the search to see this collection.' : `${type === 'image' ? 'Photos' : vaultTypeNames[type]} you upload will appear here. Your library only shows files you have actually added.`;
     $('#vaultEmptyUpload').textContent = searchEmpty ? 'Upload a file' : 'Add to this collection';
-    if (!empty && type === 'pdf') loadVisiblePdfThumbnails();
+    if (!empty && (type === 'pdf' || type === 'all')) loadVisiblePdfThumbnails();
+  }
+  function renderVaultPagination(pageCount) {
+    const root = $('#vaultPagination'); root.replaceChildren(); root.hidden = pageCount <= 1;
+    if (pageCount <= 1) return;
+    const add = (label, page, disabled, current = false) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.dataset.vaultPage = page; button.disabled = disabled; if (current) button.setAttribute('aria-current', 'page'); root.append(button); };
+    add('Previous', state.vaultPage - 1, state.vaultPage === 1);
+    for (let page = Math.max(1, state.vaultPage - 2); page <= Math.min(pageCount, state.vaultPage + 2); page++) add(String(page), page, false, page === state.vaultPage);
+    add('Next', state.vaultPage + 1, state.vaultPage === pageCount);
   }
   function createVaultCard(doc) {
     const type = kind(doc), [label] = icon(type), id = escape(doc.id), isImage = type === 'image';
@@ -115,15 +132,16 @@
   }
   let pdfModulePromise;
   async function loadPdfModule() { pdfModulePromise ||= import('/vendor/pdfjs/pdf.mjs').then(module => { module.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.mjs'; return module; }); return pdfModulePromise; }
+  const pdfThumbnailCache = new Map(); let pdfThumbnailObserver;
   function loadVisiblePdfThumbnails() {
     const canvases = [...document.querySelectorAll('[data-pdf-thumb]')];
-    const queue = new Set();
-    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; observer.unobserve(entry.target); queue.add(entry.target); renderPdfThumbnail(entry.target); }), { rootMargin: '120px' }) : null;
-    canvases.forEach(canvas => observer ? observer.observe(canvas) : renderPdfThumbnail(canvas));
+    pdfThumbnailObserver?.disconnect();
+    pdfThumbnailObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; pdfThumbnailObserver.unobserve(entry.target); renderPdfThumbnail(entry.target); }), { rootMargin: '120px' }) : null;
+    canvases.forEach(canvas => { const cached = pdfThumbnailCache.get(canvas.dataset.pdfThumb); if (cached) { const image = new Image(); image.src = cached; image.alt = canvas.getAttribute('aria-label') || 'PDF preview'; canvas.replaceWith(image); } else if (pdfThumbnailObserver) pdfThumbnailObserver.observe(canvas); else renderPdfThumbnail(canvas); });
   }
   async function renderPdfThumbnail(canvas) {
     if (canvas.dataset.loaded) return; canvas.dataset.loaded = 'true';
-    try { const pdfjs = await loadPdfModule(); const file = await pdfjs.getDocument({ url: `/api/documents/${encodeURIComponent(canvas.dataset.pdfThumb)}/preview` }).promise; const page = await file.getPage(1); const scale = Math.min(.48, 112 / page.getViewport({ scale: 1 }).height); const viewport = page.getViewport({ scale }); canvas.width = viewport.width; canvas.height = viewport.height; await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise; canvas.nextElementSibling?.remove(); }
+    try { const pdfjs = await loadPdfModule(); const file = await pdfjs.getDocument({ url: `/api/documents/${encodeURIComponent(canvas.dataset.pdfThumb)}/preview` }).promise; const page = await file.getPage(1); const scale = Math.min(.48, 112 / page.getViewport({ scale: 1 }).height); const viewport = page.getViewport({ scale }); canvas.width = viewport.width; canvas.height = viewport.height; await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise; canvas.nextElementSibling?.remove(); try { const key = canvas.dataset.pdfThumb; pdfThumbnailCache.set(key, canvas.toDataURL('image/jpeg', .72)); if (pdfThumbnailCache.size > 48) pdfThumbnailCache.delete(pdfThumbnailCache.keys().next().value); } catch {} }
     catch (error) { const placeholder = canvas.nextElementSibling; canvas.remove(); if (placeholder) { placeholder.textContent = 'Preview unavailable'; placeholder.title = error.message || 'This PDF page could not be rendered.'; } }
   }
   function createDocumentRow(doc, rowNumber) {
@@ -156,21 +174,25 @@
   function renderHomeActivity() { const root = $('#homeActivityList'); if (!root) return; root.replaceChildren(); const items = state.recent.slice(0, 4); if (!items.length) { const empty = document.createElement('p'); empty.className = 'dashboard-side-empty'; empty.textContent = 'Open a document and it will appear here.'; root.append(empty); return; } items.forEach(doc => { const row = document.createElement('div'); row.className = 'home-activity-item'; row.innerHTML = `<span class="home-activity-icon">${escape(icon(kind(doc))[0])}</span><button type="button" data-action="preview" data-id="${escape(doc.id)}"><b>${escape(doc.name || doc.original_name || 'Untitled')}</b><small>Recently opened · ${prettySize(doc.file_size)}</small></button>`; root.append(row); }); }
   function renderHomeStorage() { const used = Number(state.summary.storage_used || 0), limit = Number(state.summary.storage_limit || STORAGE_LIMIT), percent = Math.min(used / Math.max(limit, 1) * 100, 100), remaining = Math.max(0, limit - used); $('#homeStorageLabel').textContent = `${prettySize(used)} / ${prettySize(limit)}`; $('#homeStorageRemaining').textContent = `${prettySize(remaining)} available`; $('#homeStoragePercent').textContent = `${Math.round(percent)}%`; $('#homeStorageRing').style.setProperty('--usage', `${percent}%`); $('#homeStorageProgress').setAttribute('aria-valuenow', percent.toFixed(0)); $('#homeStorageProgress').firstElementChild.style.width = `${percent}%`; const rows = Object.keys(vaultTypeNames).map(type => ({ label: vaultTypeNames[type], bytes: state.documents.filter(doc => !Number(doc.is_deleted) && kind(doc) === type).reduce((sum, doc) => sum + Number(doc.file_size || 0), 0) })).filter(row => row.bytes > 0).sort((a,b)=>b.bytes-a.bytes).slice(0,3); const breakdown = $('#homeStorageBreakdown'); breakdown.replaceChildren(); rows.forEach(row => { const item=document.createElement('div'); item.innerHTML=`<span>${escape(row.label)}</span><b>${prettySize(row.bytes)}</b>`; breakdown.append(item); }); if (!rows.length) { const empty=document.createElement('small'); empty.textContent='No stored files yet'; breakdown.append(empty); } }
   function renderAvatar(node, user) { if (!node) return; node.replaceChildren(); const picture = user?.avatarUrl; if (picture) { const image = document.createElement('img'); image.src = picture; image.alt = ''; image.referrerPolicy = 'no-referrer'; image.loading = 'eager'; image.onerror = () => { node.replaceChildren(); node.textContent = (user?.name || user?.email || 'F').slice(0, 1).toUpperCase(); }; node.append(image); } else node.textContent = (user?.name || user?.email || 'F').slice(0, 1).toUpperCase(); }
-  async function refresh() {
+  async function refresh({ background = false } = {}) {
     const [docResult, folderResult, me] = await Promise.all([api('/documents'), api('/folders'), api('/auth/me')]);
     state.documents = docResult.documents || []; state.folders = folderResult.folders || []; state.user = me.user; loadThoughtForUser();
     render();
-    const extras = await Promise.allSettled([api('/documents/trash/list'), api('/documents/summary'), api('/documents/shared/list'), api('/documents/recent/list')]);
-    const [trashResult, summaryResult, sharedResult, recentResult] = extras;
-    if (trashResult.status === 'fulfilled') state.documents = [...state.documents, ...(trashResult.value.documents || [])];
-    if (summaryResult.status === 'fulfilled') state.summary = summaryResult.value.summary || {};
-    if (sharedResult.status === 'fulfilled') state.shared = sharedResult.value.documents || [];
-    if (recentResult.status === 'fulfilled') state.recent = recentResult.value.documents || [];
-    state.uploadLimits = { maxFileSizeMB: Number(state.summary.upload_limits?.max_file_size_mb) || 4, maxFilesPerUpload: Number(state.summary.upload_limits?.max_files_per_upload) || 1 };
-    const limitText = `Up to ${state.uploadLimits.maxFilesPerUpload} ${state.uploadLimits.maxFilesPerUpload === 1 ? 'file' : 'files'} · ${state.uploadLimits.maxFileSizeMB} MB each`;
-    $('#uploadLimitLabel').textContent = limitText; $('#homeUploadLimitLabel').textContent = `up to ${state.uploadLimits.maxFileSizeMB} MB each`;
-    $('#filePicker').multiple = state.uploadLimits.maxFilesPerUpload > 1; $('#vaultFilePicker').multiple = state.uploadLimits.maxFilesPerUpload > 1;
-    render();
+    const loadSecondaryData = async () => {
+      const extras = await Promise.allSettled([api('/documents/trash/list'), api('/documents/summary'), api('/documents/shared/list'), api('/documents/recent/list')]);
+      const [trashResult, summaryResult, sharedResult, recentResult] = extras;
+      if (trashResult.status === 'fulfilled') state.documents = [...state.documents, ...(trashResult.value.documents || [])];
+      if (summaryResult.status === 'fulfilled') state.summary = summaryResult.value.summary || {};
+      if (sharedResult.status === 'fulfilled') state.shared = sharedResult.value.documents || [];
+      if (recentResult.status === 'fulfilled') state.recent = recentResult.value.documents || [];
+      state.uploadLimits = { maxFileSizeMB: Number(state.summary.upload_limits?.max_file_size_mb) || 4, maxFilesPerUpload: Number(state.summary.upload_limits?.max_files_per_upload) || 1 };
+      const limitText = `Up to ${state.uploadLimits.maxFilesPerUpload} ${state.uploadLimits.maxFilesPerUpload === 1 ? 'file' : 'files'} · ${state.uploadLimits.maxFileSizeMB} MB each`;
+      $('#uploadLimitLabel').textContent = limitText; $('#homeUploadLimitLabel').textContent = `up to ${state.uploadLimits.maxFileSizeMB} MB each`;
+      $('#filePicker').multiple = state.uploadLimits.maxFilesPerUpload > 1; $('#vaultFilePicker').multiple = state.uploadLimits.maxFilesPerUpload > 1;
+      render();
+    };
+    if (background) { loadSecondaryData().catch(error => toast(error.message, true)); return; }
+    await loadSecondaryData();
   }
   function createFolder() { showModal('Create a folder', 'A PLACE FOR WHAT MATTERS', '<form id="folderForm" class="vault-form"><label>Folder name<input name="name" required maxlength="80" placeholder="e.g. Work documents"></label><p class="form-note">Folders are private to your account.</p><button class="button button-primary" type="submit">Create folder</button></form>', () => $('#folderForm').addEventListener('submit', async event => { event.preventDefault(); const form = new FormData(event.currentTarget); try { await api('/folders', { method: 'POST', body: JSON.stringify({ name: form.get('name').trim() }) }); closeModal(); await refresh(); toast('Folder created.'); } catch (error) { toast(error.message, true); } })); }
   function uploadFile(file) { if (file) uploadFiles([file]); }
@@ -286,7 +308,7 @@
   function settingsForm(section = 'profile') {
     document.querySelectorAll('.vault-nav a[data-view]').forEach(link => link.classList.toggle('active', link.dataset.view === 'settings'));
     const used = Number(state.summary.storage_used || 0), limit = Number(state.summary.storage_limit || STORAGE_LIMIT), available = Math.max(0, limit - used), percent = Math.min(used / Math.max(limit, 1) * 100, 100);
-    const categories = Object.keys(vaultTypeNames).map(type => { const size = liveDocuments().filter(doc => kind(doc) === type).reduce((sum, doc) => sum + Number(doc.file_size || 0), 0); return `<div class="storage-breakdown-row"><span>${escape(vaultTypeNames[type])}</span><b>${prettySize(size)}</b></div>`; }).join('');
+    const categories = Object.keys(vaultTypeNames).filter(type => type !== 'all').map(type => { const size = liveDocuments().filter(doc => kind(doc) === type).reduce((sum, doc) => sum + Number(doc.file_size || 0), 0); return `<div class="storage-breakdown-row"><span>${escape(vaultTypeNames[type])}</span><b>${prettySize(size)}</b></div>`; }).join('');
     const contents = section === 'storage' ? `<div class="settings-storage"><div class="storage-summary-grid"><div><small>Total capacity</small><b>${prettySize(limit)}</b></div><div><small>Used</small><b>${prettySize(used)}</b></div><div><small>Available</small><b>${prettySize(available)}</b></div></div><div class="settings-storage-track" role="progressbar" aria-label="Storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent.toFixed(0)}"><i style="width:${percent}%"></i></div><p class="form-note">Usage is based on the account storage total. Category sizes are calculated from your active uploaded files.</p><div class="storage-breakdown">${categories}</div></div>` : section === 'password' ? `<form class="vault-form" id="passwordForm"><p class="form-note">${state.user.hasPassword ? 'Use your current password to confirm this change.' : 'Your Google sign-in account does not have a password yet. Add one for email sign-in.'}</p>${state.user.hasPassword ? '<label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>' : ''}<label>New password<input name="password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></label><label>Confirm new password<input name="confirmPassword" type="password" minlength="8" maxlength="200" autocomplete="new-password" required></label><button class="button button-primary" type="submit">Update password</button></form>` : `<div class="profile-modal-head"><span class="avatar profile-avatar" id="settingsAvatar">F</span><div><b>${escape(state.user.name || state.user.email)}</b><small>Owner · ${escape(state.user.email)}</small></div></div><form class="vault-form" id="profileForm"><label>Display name<input name="name" maxlength="100" required value="${escape(state.user.name)}"></label><label>Email address<input disabled value="${escape(state.user.email)}"></label><div class="profile-photo-actions"><label class="button button-secondary" for="avatarPicker">Upload photo</label><input id="avatarPicker" type="file" accept="image/png,image/jpeg,image/webp" hidden>${state.user.avatarUrl ? '<button class="button button-secondary" id="removeAvatar" type="button">Remove photo</button>' : ''}<small>PNG, JPEG, or WebP · max 2 MB</small></div><button class="button button-primary" type="submit">Save profile</button></form>`;
     showModal(section === 'storage' ? 'Storage settings' : section === 'password' ? 'Change password' : 'Account settings', 'YOUR DOCUMENT MANAGER ACCOUNT', `<div class="settings-tabs" role="tablist" aria-label="Account settings"><button type="button" data-settings-section="profile" aria-selected="${section === 'profile'}">Profile</button><button type="button" data-settings-section="password" aria-selected="${section === 'password'}">Password</button><button type="button" data-settings-section="storage" aria-selected="${section === 'storage'}">Storage</button></div>${contents}`, () => {
       $('#modalBody').querySelectorAll('[data-settings-section]').forEach(button => button.onclick = () => settingsForm(button.dataset.settingsSection));
@@ -303,7 +325,7 @@
   function updateDhakaClock() { const now = new Date(); const time = new Intl.DateTimeFormat('en-BD', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(now); const date = new Intl.DateTimeFormat('en-BD', { timeZone: 'Asia/Dhaka', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(now); $('#clockTime').textContent = time; $('#clockDate').textContent = `${date} · Dhaka`; $('#todayDate').textContent = new Intl.DateTimeFormat('en-BD', { timeZone: 'Asia/Dhaka', month: 'long', day: 'numeric' }).format(now).toUpperCase(); const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); if (day !== quoteDay) { quoteDay = day; quoteIndex = [...day].reduce((sum, char) => sum + char.charCodeAt(0), 0) % dailyQuotes.length; } $('#dailyQuote').textContent = dailyQuotes[quoteIndex]; }
   function rotateQuote() { quoteIndex = (quoteIndex + 1) % dailyQuotes.length; $('#dailyQuote').textContent = dailyQuotes[quoteIndex]; }
   function closeSidebar() { $('#sidebar').classList.remove('mobile-open'); document.body.classList.remove('mobile-nav-open'); $('#mobileMenu').setAttribute('aria-expanded', 'false'); }
-  function setView(view) { state.view = view; state.page = 1; state.folderId = null; state.type = 'all'; state.category = 'all'; $('#categoryFilter').value = 'all'; document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all')); render(); closeSidebar(); }
+  function setView(view) { state.view = view; state.page = 1; state.folderId = null; state.type = 'all'; state.category = 'all'; $('#categoryFilter').value = 'all'; document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all')); if (view === 'documents') { state.vaultType = 'all'; state.vaultQuery = ''; $('#vaultSearch').value = ''; } render(); closeSidebar(); }
   function openVaultExperience(experience) { if (state.view !== 'documents') { state.view = 'documents'; state.folderId = null; render(); closeSidebar(); window.history.replaceState(null, '', '#documents'); } setVaultExperience(experience); }
   function setup() {
     $('#todayDate').textContent = new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric' }).toUpperCase();
@@ -322,8 +344,12 @@
     dropzone.addEventListener('drop', event => chooseVaultFiles([...event.dataTransfer.files]));
     $('#uploadQueue').addEventListener('click', event => { const button = event.target.closest('[data-remove-upload]'); if (!button) return; state.uploadFiles.splice(Number(button.dataset.removeUpload), 1); renderUploadQueue(); });
     $('#vaultUploadSubmit').onclick = uploadVaultSelection;
-    document.querySelectorAll('.vault-type-tab').forEach(button => button.addEventListener('click', () => { state.vaultType = button.dataset.vaultType; state.vaultQuery = ''; $('#vaultSearch').value = ''; renderVault(); }));
-    $('#vaultSearch').addEventListener('input', event => { state.vaultQuery = event.target.value; renderVault(); }); $('#vaultSort').addEventListener('change', renderVault);
+    document.querySelectorAll('.vault-type-tab').forEach(button => button.addEventListener('click', () => { state.vaultType = button.dataset.vaultType; state.vaultPage = 1; state.vaultQuery = ''; $('#vaultSearch').value = ''; renderVault(); }));
+    $('#vaultPagination').addEventListener('click', event => { const button = event.target.closest('[data-vault-page]'); if (!button || button.disabled) return; state.vaultPage = Number(button.dataset.vaultPage); renderVault(); });
+    let vaultSearchTimer; $('#vaultSearch').addEventListener('input', event => { clearTimeout(vaultSearchTimer); state.vaultQuery = event.target.value; state.vaultPage = 1; vaultSearchTimer = setTimeout(renderVault, 140); });
+    $('#vaultDateFilter').addEventListener('change', event => { state.vaultDateFilter = event.target.value; state.vaultPage = 1; $('#vaultCustomDates').hidden = state.vaultDateFilter !== 'custom'; renderVault(); });
+    $('#vaultCustomDates').addEventListener('change', () => { state.vaultPage = 1; renderVault(); }); $('#vaultSort').addEventListener('change', () => { state.vaultPage = 1; renderVault(); });
+    $('#vaultClearFilters').addEventListener('click', () => { state.vaultQuery = ''; state.vaultPage = 1; state.vaultDateFilter = 'all'; $('#vaultSearch').value = ''; $('#vaultDateFilter').value = 'all'; $('#vaultDateFrom').value = ''; $('#vaultDateTo').value = ''; $('#vaultSort').value = 'recent'; renderVault(); });
     document.querySelectorAll('.vault-view-switch [data-layout]').forEach(button => button.addEventListener('click', () => { state.vaultLayout = button.dataset.layout; document.querySelectorAll('.vault-view-switch [data-layout]').forEach(item => { const selected = item === button; item.classList.toggle('is-active', selected); item.setAttribute('aria-pressed', String(selected)); }); renderVault(); }));
     $('#newFolderButton').onclick = $('#newFolderShortcut').onclick = createFolder;
     $('#saveThoughtButton').addEventListener('click', () => {
@@ -354,8 +380,8 @@
     $('#logoutButton').onclick = logout;
     document.querySelectorAll('[data-vault-category]').forEach(link => link.addEventListener('click', event => { event.preventDefault(); state.view = 'documents'; state.page = 1; state.vaultType = link.dataset.vaultCategory; state.vaultQuery = ''; $('#vaultSearch').value = ''; render(); closeSidebar(); window.history.replaceState(null, '', `?view=documents&type=${encodeURIComponent(state.vaultType)}`); }));
     const params = new URLSearchParams(location.search); const view = location.hash.slice(1) || params.get('view'); if (['overview','documents','favorites','folders','trash','recent','shared'].includes(view)) state.view = view;
-    const type = params.get('type'); if (['pdf','image','spreadsheet','document','presentation','other'].includes(type)) { state.type = type; state.vaultType = type; document.querySelectorAll('.filter-pill').forEach(button => button.classList.toggle('active', button.dataset.filter === type)); }
-    updateDhakaClock(); window.setInterval(updateDhakaClock, 1000); window.setInterval(rotateQuote, 15000); refresh().then(() => { if (params.get('open') === 'upload') $('#filePicker').click(); const previewId = params.get('preview'); if (previewId) preview(previewId); const file = params.get('file'); if (file) { const doc = state.documents.find(item => item.name === file || item.original_name === file); if (doc) preview(doc.id); else toast('That document is not available in your account.', true); } }).catch(error => toast(error.message, true));
+    const type = params.get('type'); if (['all','pdf','image','spreadsheet','document','presentation','other'].includes(type)) { state.type = type; state.vaultType = type; document.querySelectorAll('.filter-pill').forEach(button => button.classList.toggle('active', button.dataset.filter === type)); }
+    updateDhakaClock(); window.setInterval(updateDhakaClock, 1000); refresh({ background: true }).then(() => { if (params.get('open') === 'upload') $('#filePicker').click(); const previewId = params.get('preview'); if (previewId) preview(previewId); const file = params.get('file'); if (file) { const doc = state.documents.find(item => item.name === file || item.original_name === file); if (doc) preview(doc.id); else toast('That document is not available in your account.', true); } }).catch(error => { $('#documentList').setAttribute('aria-busy', 'false'); $('#emptyTitle').textContent = 'Your workspace could not load'; $('#emptyText').textContent = 'Check your connection and reload to try again.'; $('#emptyState').style.display = 'grid'; toast(error.message, true); });
   }
   setup();
 })();
