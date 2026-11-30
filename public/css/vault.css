@@ -366,3 +366,7 @@ body.vault-app{min-width:320px;overflow-x:hidden;background:#071426;color:#edf4f
 .vault-pagination button{min-width:38px;min-height:36px;border:1px solid var(--vault-border,#24466b);border-radius:9px;background:var(--vault-card,#0d1c32);color:var(--vault-text,#dbeafe);cursor:pointer}
 .vault-pagination button[aria-current="page"]{border-color:#168bff;background:#0d4f9c;color:#fff}
 .vault-pagination button:disabled{opacity:.42;cursor:default}
+/* Keep the document library focused: the page title already identifies this workspace. */
+#vaultWorkspace.vault-workspace{padding-top:8px}
+#vaultWorkspace .vault-experience-switch{margin-top:8px}
+@media(max-width:760px){#vaultWorkspace.vault-workspace{padding-top:6px}#vaultWorkspace .vault-experience-switch{margin-top:7px}}
