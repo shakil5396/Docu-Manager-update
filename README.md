@@ -21,11 +21,11 @@ npm start
 
 Open [http://localhost:5000](http://localhost:5000). Set `SMTP_URL`, `SMTP_FROM`, and `APP_BASE_URL` to enable verification and password reset emails.
 
-## Deploy to Vercel with GitHub and Atlas
+## Deploy the frontend to Vercel with the existing Render backend
 
-This repository contains `vercel.json`, the `api/[...path].js` Express adapter, and a small build script that copies the root HTML pages plus `public/` assets into an allowlisted `dist/` directory. Import the GitHub repository into Vercel and use the repository root as the **Root Directory**. Keep the **Framework Preset** set to Other and do not override the build or output settings from `vercel.json`. Vercel installs the root `package.json`, builds the static output, and deploys the API function. Use a Node.js version at least 20.19.
+The Vercel project serves the static frontend and rewrites `/api/*` and `/vendor/pdfjs/*` to the existing Render service at `https://docu-manager-update.onrender.com`. Render remains the API and database owner. Import the GitHub repository into Vercel and use the repository root as the **Root Directory**. Keep the **Framework Preset** set to Other and do not override the build or output settings from `vercel.json`. Vercel builds the static output into `dist/`; use Node.js 20.19 or newer. If the Render service URL changes, update the external rewrite destinations in `vercel.json`.
 
-Add these variables in Vercel **Project Settings → Environment Variables**. Set secrets for Production, and add Preview values only when you intend to test those flows:
+Set backend runtime variables on the Render service under **Environment**. These values belong on Render because it handles API requests and connects to Atlas:
 
 | Key | Value |
 | --- | --- |
@@ -35,22 +35,16 @@ Add these variables in Vercel **Project Settings → Environment Variables**. Se
 | `COOKIE_SECURE` | `true` |
 | `TRUST_PROXY` | `1` |
 | `ATLAS_FILE_STORAGE_LIMIT_MB` | Keep the existing limit, or `250` if unset |
-| `MAX_FILE_SIZE_MB` | `4` for Vercel Hobby |
-| `MAX_FILES_PER_UPLOAD` | `1` for Vercel Hobby |
-| `APP_BASE_URL` | Your final HTTPS Vercel domain (custom domain if configured) |
+| `APP_BASE_URL` | Your HTTPS Vercel domain, such as `https://personaldocument.vercel.app` |
 | `SMTP_URL` | Nodemailer SMTP connection URL for verification and password reset email |
 | `SMTP_FROM` | Verified sender address, for example `Document Manager <no-reply@your-domain>` |
 | `GOOGLE_CLIENT_ID` | Google OAuth web client ID (optional if Google sign-in is not enabled) |
 | `GOOGLE_CLIENT_SECRET` | Matching Google OAuth client secret |
 | `GOOGLE_REDIRECT_URI` | Exact HTTPS callback URL: `<APP_BASE_URL>/api/auth/google/callback` |
 
-The Vercel Hobby plan limits function request bodies to 4.5 MB. This app sends uploads through its API function, so the Vercel settings above keep each request below that cap. The dashboard reads the configured limits from the existing document summary response and displays them before upload. Files remain in the existing private Atlas GridFS bucket; this migration does not move stored documents or change the database schema. The trade-off is a 4 MB maximum file size and one file per request on Hobby. Vercel documents a 20 MiB larger-body beta for eligible 4 GB Performance functions, but that is not available as the default Hobby configuration and still cannot accept a 10-file batch larger than the request cap.
+The dashboard reads upload limits from the existing document summary response. Files remain in the existing private Atlas GridFS bucket; this deployment does not move stored documents or change the database schema. Keep Atlas Network Access restricted to the existing Render service. Vercel Hobby functions have dynamic outbound IPs, so the app avoids making direct Vercel-to-Atlas connections.
 
-Vercel Hobby functions use dynamic outbound IP addresses. Check the Atlas **Network Access** allowlist before switching traffic: if it only allows Render IPs, Vercel cannot connect reliably from Hobby. Vercel static egress IPs require a paid plan. Keep the Atlas database user scoped to this database and keep `MONGODB_URI` and `JWT_SECRET` only in Vercel's encrypted environment settings. Do not open the Atlas network to all IPs as a production shortcut.
-
-Before the first production deploy, set `APP_BASE_URL` to the final Vercel domain and add `<APP_BASE_URL>/api/auth/google/callback` to the Google OAuth client's authorized redirect URIs. Configure SMTP with a provider allowed to send as `SMTP_FROM`. Deploy a Preview first, then verify `/api/health` reports `database: "connected"`, and test login, registration email, file upload, preview, and download. Keep the Render service running until Vercel passes those checks; the same Atlas GridFS data can be used by both services during the transition.
-
-For Google sign-in on Preview deployments, add each Preview callback URL to Google Cloud Console and set matching Preview environment variables. Otherwise, test Google sign-in on the production domain after it is configured.
+In Google Cloud Console, add `<APP_BASE_URL>/api/auth/google/callback` to the OAuth client's authorized redirect URIs. Configure SMTP with a provider allowed to send as `SMTP_FROM`. After deploying, verify the Vercel URL's `/api/health` reports `database: "connected"`, then test login, registration email, file upload, preview, and download.
 
 ## First administrator
 
