@@ -1,8 +1,16 @@
 (() => {
   'use strict';
   const $ = (selector, root = document) => root.querySelector(selector);
-  const state = { user: null, documents: [], folders: [], shared: [], recent: [], summary: {}, uploadLimits: { maxFileSizeMB: 4, maxFilesPerUpload: 1 }, view: 'overview', type: 'all', category: 'all', query: '', folderId: null, modal: null, vaultType: 'pdf', vaultQuery: '', vaultLayout: 'grid', vaultExperience: 'explore', uploadFiles: [], page: 1, pageSize: 10 };
+  const state = { user: null, documents: [], folders: [], shared: [], recent: [], summary: {}, uploadLimits: { maxFileSizeMB: 4, maxFilesPerUpload: 1 }, view: 'overview', type: 'all', category: 'all', query: '', folderId: null, modal: null, vaultType: 'pdf', vaultQuery: '', vaultLayout: 'grid', vaultExperience: 'explore', uploadFiles: [], page: 1, pageSize: 10, tableSearch: '', segmentFilter: 'all', dateFilter: 'all' };
   const MB = 1024 * 1024, STORAGE_LIMIT = 200 * MB;
+  let thoughtOwner = '';
+  function loadThoughtForUser() {
+    const owner = String(state.user?.email || '').trim().toLowerCase();
+    if (!owner || owner === thoughtOwner) return;
+    thoughtOwner = owner;
+    try { $('#workspaceThought').value = localStorage.getItem(`documanager:thought:${owner}`) || ''; }
+    catch { $('#thoughtSaveStatus').textContent = 'Notes are unavailable in this browser.'; }
+  }
   const api = async (path, options = {}) => {
     const response = await fetch(`/api${path}`, { credentials: 'same-origin', ...options, headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(options.headers || {}) } });
     const type = response.headers.get('content-type') || '';
@@ -32,17 +40,30 @@
     return result.sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : sort === 'name-desc' ? b.name.localeCompare(a.name) : sort === 'oldest' ? new Date(a.created_at) - new Date(b.created_at) : sort === 'smallest' ? a.file_size - b.file_size : sort === 'largest' ? b.file_size - a.file_size : new Date(b.created_at) - new Date(a.created_at));
   }
   function render() {
-    const current = state.view === 'folder' ? state.folders.find(f => String(f.id) === String(state.folderId))?.name || 'Folder' : ({ overview: 'Overview', documents: 'All documents', favorites: 'Starred', folders: 'Folders', trash: 'Recycle bin', recent: 'Recent files', shared: 'Shared with me', settings: 'Settings' }[state.view] || 'Overview');
-    $('#crumbCurrent').textContent = current; $('#pageTitle').textContent = state.view === 'overview' ? `Welcome back, ${state.user?.name || 'Owner'}!` : current; $('#pageSubtitle').textContent = state.view === 'overview' ? 'Keep your documents safe, organized and easy to access.' : state.view === 'trash' ? 'Items in trash are only visible to you.' : 'Everything you keep, thoughtfully together.';
-    $('#listTitle').firstChild.textContent = state.view === 'overview' ? 'Recent uploads ' : current + ' ';
+    const current = state.view === 'folder' ? state.folders.find(f => String(f.id) === String(state.folderId))?.name || 'Folder' : ({ overview: 'My Workspace', documents: 'All documents', favorites: 'Starred', folders: 'Folders', trash: 'Recycle bin', recent: 'Recent files', shared: 'Shared with me', settings: 'Settings' }[state.view] || 'My Workspace');
+    $('#crumbCurrent').textContent = current; $('#pageTitle').textContent = current; $('#pageSubtitle').textContent = state.view === 'overview' ? 'Upload, view, segment and organize your documents.' : state.view === 'trash' ? 'Items in trash are only visible to you.' : 'Everything you keep, thoughtfully together.';
+    $('#listTitle').firstChild.textContent = state.view === 'overview' ? 'View Documents ' : current + ' ';
     $('#emptyTitle').textContent = state.view === 'trash' ? 'Your trash is empty' : 'Nothing here just yet'; $('#emptyText').textContent = state.view === 'trash' ? 'Deleted documents will appear here.' : 'Upload your first document and it will feel right at home.';
     document.querySelectorAll('.vault-nav a[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === state.view));
     document.querySelectorAll('.vault-nav a[data-vault-category]').forEach(a => a.classList.toggle('active', state.view === 'documents' && a.dataset.vaultCategory === state.vaultType));
-    const docs = filteredDocs(), inVault = state.view === 'documents', isHome = state.view === 'overview';
+    const inVault = state.view === 'documents', isHome = state.view === 'overview';
+    $('#documentTableHead').innerHTML = isHome ? '<span>#</span><span>File Name</span><span>Segment</span><span>Date</span><span>Actions</span>' : '<span>Name</span><span>Category</span><span>Added</span><span>Size</span><span class="sr-only">Actions</span>';
+    let docs = filteredDocs();
+    if (isHome) {
+      const query = state.tableSearch.trim().toLowerCase();
+      if (state.segmentFilter !== 'all') docs = docs.filter(doc => kind(doc) === state.segmentFilter);
+      if (query) docs = docs.filter(doc => `${doc.name || ''} ${doc.original_name || ''} ${doc.category || ''} ${doc.description || ''}`.toLowerCase().includes(query));
+      if (state.dateFilter !== 'all') {
+        const now = new Date(), startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const from = state.dateFilter === 'today' ? startOfToday : state.dateFilter === 'custom' ? ($('#customDateFrom').value ? new Date(`${$('#customDateFrom').value}T00:00:00`) : null) : new Date(startOfToday.getTime() - (Number(state.dateFilter) - 1) * 86400000);
+        const to = state.dateFilter === 'custom' ? ($('#customDateTo').value ? new Date(`${$('#customDateTo').value}T23:59:59.999`) : null) : now;
+        docs = docs.filter(doc => { const date = new Date(doc.created_at); return !Number.isNaN(date.getTime()) && (!from || date >= from) && (!to || date <= to); });
+      }
+    }
     const trashCount = state.documents.filter(doc => Number(doc.is_deleted)).length; $('#visibleCount').textContent = state.view === 'trash' ? trashCount : docs.length; $('#documentList').replaceChildren(); $('#emptyState').style.display = docs.length ? 'none' : 'grid';
-    const pageSize = isHome ? 4 : state.pageSize, pageCount = Math.max(1, Math.ceil(docs.length / pageSize)); state.page = Math.min(state.page, pageCount);
-    docs.slice((state.page - 1) * pageSize, state.page * pageSize).forEach(doc => $('#documentList').append(createDocumentRow(doc)));
-    document.body.classList.toggle('is-overview', isHome); $('#vaultWorkspace').hidden = !inVault; $('#legacyDocumentsView').hidden = inVault; $('#dashboardHomeGrid').hidden = !isHome; $('#overviewGrid').hidden = !isHome; $('#folderSection').hidden = state.view !== 'folders'; $('#homeWisdom').hidden = !isHome; $('#homeCategories').hidden = !isHome; $('#viewDocumentsButton').hidden = !isHome; $('#newFolderButton').hidden = state.view !== 'folders'; $('#emptyTrashButton').hidden = state.view !== 'trash' || !trashCount; $('#emptyUpload').hidden = state.view === 'trash'; if (inVault) renderVault();
+    const pageSize = isHome ? 50 : state.pageSize, pageCount = Math.max(1, Math.ceil(docs.length / pageSize)); state.page = Math.min(state.page, pageCount);
+    docs.slice((state.page - 1) * pageSize, state.page * pageSize).forEach((doc, index) => $('#documentList').append(createDocumentRow(doc, (state.page - 1) * pageSize + index + 1)));
+    document.body.classList.toggle('is-overview', isHome); $('#vaultWorkspace').hidden = !inVault; $('#legacyDocumentsView').hidden = inVault; $('#dashboardHomeGrid').hidden = !isHome; $('#overviewGrid').hidden = true; $('#folderSection').hidden = state.view !== 'folders'; $('#homeWisdom').hidden = true; $('#homeCategories').hidden = true; $('#viewDocumentsButton').hidden = !isHome; $('#newFolderButton').hidden = state.view !== 'folders'; $('#emptyTrashButton').hidden = state.view !== 'trash' || !trashCount; $('#emptyUpload').hidden = state.view === 'trash'; $('#workspaceFilters').hidden = !isHome; if (inVault) renderVault();
     renderPagination(docs.length, pageSize); renderHomeActivity(); renderFolders(); renderStats(); renderCategoryCounts(); renderHomeStorage();
   }
   const vaultTypeNames = { pdf: 'PDF Library', image: 'Photo Gallery', document: 'Documents', spreadsheet: 'Spreadsheets', presentation: 'Presentations', other: 'Other Files' };
@@ -105,10 +126,16 @@
     try { const pdfjs = await loadPdfModule(); const file = await pdfjs.getDocument({ url: `/api/documents/${encodeURIComponent(canvas.dataset.pdfThumb)}/preview` }).promise; const page = await file.getPage(1); const scale = Math.min(.48, 112 / page.getViewport({ scale: 1 }).height); const viewport = page.getViewport({ scale }); canvas.width = viewport.width; canvas.height = viewport.height; await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise; canvas.nextElementSibling?.remove(); }
     catch (error) { const placeholder = canvas.nextElementSibling; canvas.remove(); if (placeholder) { placeholder.textContent = 'Preview unavailable'; placeholder.title = error.message || 'This PDF page could not be rendered.'; } }
   }
-  function createDocumentRow(doc) {
+  function createDocumentRow(doc, rowNumber) {
     const type = kind(doc), [label, color] = icon(type), row = document.createElement('article'); row.className = 'document-row';
     const date = doc.created_at ? new Date(doc.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
     const shared = state.view === 'shared' || !!doc.owner_name; const nameControl = Number(doc.is_deleted) ? `<span class="doc-name">${escape(doc.name)}</span>` : `<button class="doc-name" data-action="preview" data-id="${escape(doc.id)}">${escape(doc.name)}</button>`;
+    if (state.view === 'overview') {
+      row.classList.add('workspace-document-row');
+      const segment = { pdf: 'PDF', image: 'Photo', document: 'Document', spreadsheet: 'Spreadsheet', presentation: 'Presentation', other: 'Other' }[type];
+      row.innerHTML = `<span class="workspace-row-number">${rowNumber}</span><span class="workspace-file-name"><span class="file-badge ${color}">${label}</span><button class="doc-name" data-action="preview" data-id="${escape(doc.id)}">${escape(doc.name || doc.original_name || 'Untitled')}</button></span><span class="workspace-segment">${segment}</span><span class="workspace-date">${date}</span><span class="row-actions"><button class="icon-button" data-action="preview" data-id="${escape(doc.id)}" aria-label="View ${escape(doc.name || doc.original_name)}">◉</button><button class="icon-button" data-action="download" data-id="${escape(doc.id)}" aria-label="Download ${escape(doc.name || doc.original_name)}">↓</button><button class="icon-button danger-text" data-action="delete" data-id="${escape(doc.id)}" aria-label="Delete ${escape(doc.name || doc.original_name)}">⌫</button></span>`;
+      return row;
+    }
     row.innerHTML = `<div class="doc-name-cell"><span class="file-badge ${color}">${label}</span><span class="doc-title">${nameControl}<small>${escape(doc.original_name || '')}${shared ? ` · Shared by ${escape(doc.owner_name || 'another user')}` : ''}</small></span></div><span class="category-cell"><i class="category-dot ${color}"></i>${escape(doc.category || label)}</span><span class="date-cell">${date}</span><span class="size-cell">${prettySize(doc.file_size)}</span><span class="row-actions">${state.view === 'trash' ? `<button class="icon-button" data-action="restore" data-id="${escape(doc.id)}" aria-label="Restore">↶</button><button class="icon-button danger-text" data-action="purge" data-id="${escape(doc.id)}" aria-label="Delete permanently">×</button>` : shared ? `<button class="icon-button" data-action="print" data-id="${escape(doc.id)}" aria-label="Print">⎙</button>${doc.share_permission === 'download' ? `<button class="icon-button" data-action="download" data-id="${escape(doc.id)}" aria-label="Download">↓</button>` : ''}<button class="icon-button" data-action="report" data-id="${escape(doc.id)}" aria-label="Report">!</button>` : `<button class="icon-button" data-action="favorite" data-id="${escape(doc.id)}" aria-label="${doc.is_favorite ? 'Remove star' : 'Star document'}">${doc.is_favorite ? '★' : '☆'}</button><button class="icon-button" data-action="download" data-id="${escape(doc.id)}" aria-label="Download">↓</button><button class="icon-button" data-action="print" data-id="${escape(doc.id)}" aria-label="Print">⎙</button><button class="icon-button" data-action="more" data-id="${escape(doc.id)}" aria-label="More actions">···</button>`}</span>`;
     return row;
   }
@@ -131,7 +158,7 @@
   function renderAvatar(node, user) { if (!node) return; node.replaceChildren(); const picture = user?.avatarUrl; if (picture) { const image = document.createElement('img'); image.src = picture; image.alt = ''; image.referrerPolicy = 'no-referrer'; image.loading = 'eager'; image.onerror = () => { node.replaceChildren(); node.textContent = (user?.name || user?.email || 'F').slice(0, 1).toUpperCase(); }; node.append(image); } else node.textContent = (user?.name || user?.email || 'F').slice(0, 1).toUpperCase(); }
   async function refresh() {
     const [docResult, folderResult, me] = await Promise.all([api('/documents'), api('/folders'), api('/auth/me')]);
-    state.documents = docResult.documents || []; state.folders = folderResult.folders || []; state.user = me.user;
+    state.documents = docResult.documents || []; state.folders = folderResult.folders || []; state.user = me.user; loadThoughtForUser();
     render();
     const extras = await Promise.allSettled([api('/documents/trash/list'), api('/documents/summary'), api('/documents/shared/list'), api('/documents/recent/list')]);
     const [trashResult, summaryResult, sharedResult, recentResult] = extras;
@@ -299,6 +326,15 @@
     $('#vaultSearch').addEventListener('input', event => { state.vaultQuery = event.target.value; renderVault(); }); $('#vaultSort').addEventListener('change', renderVault);
     document.querySelectorAll('.vault-view-switch [data-layout]').forEach(button => button.addEventListener('click', () => { state.vaultLayout = button.dataset.layout; document.querySelectorAll('.vault-view-switch [data-layout]').forEach(item => { const selected = item === button; item.classList.toggle('is-active', selected); item.setAttribute('aria-pressed', String(selected)); }); renderVault(); }));
     $('#newFolderButton').onclick = $('#newFolderShortcut').onclick = createFolder;
+    $('#saveThoughtButton').addEventListener('click', () => {
+      if (!state.user?.email) return toast('Your workspace is still loading. Try again in a moment.', true);
+      try { localStorage.setItem(`documanager:thought:${String(state.user.email).trim().toLowerCase()}`, $('#workspaceThought').value); $('#thoughtSaveStatus').textContent = 'Saved on this device'; }
+      catch { $('#thoughtSaveStatus').textContent = 'Could not save in this browser'; toast('This browser could not save your thought.', true); }
+    });
+    $('#tableSegmentFilter').addEventListener('change', event => { state.segmentFilter = event.target.value; state.page = 1; render(); });
+    $('#tableDateFilter').addEventListener('change', event => { state.dateFilter = event.target.value; $('#customDateRange').hidden = state.dateFilter !== 'custom'; state.page = 1; render(); });
+    $('#customDateRange').addEventListener('change', () => { state.page = 1; render(); });
+    let tableSearchTimer; $('#tableSearch').addEventListener('input', event => { clearTimeout(tableSearchTimer); state.tableSearch = event.target.value; state.page = 1; tableSearchTimer = setTimeout(render, 120); });
     let searchTimer; $('#globalSearch').addEventListener('input', event => { clearTimeout(searchTimer); state.query = event.target.value.trim().toLowerCase(); state.page = 1; searchTimer = setTimeout(render, 180); }); $('#sortSelect').addEventListener('change', () => { state.page = 1; render(); });
     document.querySelectorAll('.filter-pill').forEach(button => button.addEventListener('click', () => { state.type = button.dataset.filter; state.page = 1; document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === button)); render(); }));
     $('#categoryFilter').addEventListener('change', event => { state.category = event.target.value; state.page = 1; render(); });
